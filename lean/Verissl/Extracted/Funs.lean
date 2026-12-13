@@ -115,22 +115,31 @@ def sha256.small_sigma1 (x : Std.U32) : Result Std.U32 := do
   ok (i2 ^^^ i3)
 
 /-- [verissl::sha256::be_word]:
-    Source: 'src/sha256.rs', lines 45:0-47:1
+    Source: 'src/sha256.rs', lines 45:0-50:1
     Visibility: public -/
 def sha256.be_word
   (block : Array Std.U8 64#usize) (i : Std.Usize) : Result Std.U32 := do
   let i1 ← 4#usize * i
   let i2 ← Array.index_usize block i1
-  let i3 ← i1 + 1#usize
-  let i4 ← Array.index_usize block i3
-  let i5 ← i1 + 2#usize
+  let i3 ← lift (UScalar.cast .U32 i2)
+  let i4 ← i3 <<< 24#i32
+  let i5 ← i1 + 1#usize
   let i6 ← Array.index_usize block i5
-  let i7 ← i1 + 3#usize
-  let i8 ← Array.index_usize block i7
-  ok (core.num.U32.from_be_bytes (Array.make 4#usize [ i2, i4, i6, i8 ]))
+  let i7 ← lift (UScalar.cast .U32 i6)
+  let i8 ← i7 <<< 16#i32
+  let i9 ← lift (i4 ||| i8)
+  let i10 ← i1 + 2#usize
+  let i11 ← Array.index_usize block i10
+  let i12 ← lift (UScalar.cast .U32 i11)
+  let i13 ← i12 <<< 8#i32
+  let i14 ← lift (i9 ||| i13)
+  let i15 ← i1 + 3#usize
+  let i16 ← Array.index_usize block i15
+  let i17 ← lift (UScalar.cast .U32 i16)
+  ok (i14 ||| i17)
 
 /-- [verissl::sha256::schedule]: loop 0:
-    Source: 'src/sha256.rs', lines 53:4-56:5
+    Source: 'src/sha256.rs', lines 56:4-59:5
     Visibility: public -/
 @[rust_loop]
 def sha256.schedule_loop0
@@ -148,7 +157,7 @@ def sha256.schedule_loop0
 partial_fixpoint
 
 /-- [verissl::sha256::schedule]: loop 1:
-    Source: 'src/sha256.rs', lines 57:4-63:5
+    Source: 'src/sha256.rs', lines 60:4-66:5
     Visibility: public -/
 @[rust_loop]
 def sha256.schedule_loop1
@@ -177,7 +186,7 @@ def sha256.schedule_loop1
 partial_fixpoint
 
 /-- [verissl::sha256::schedule]:
-    Source: 'src/sha256.rs', lines 50:0-65:1
+    Source: 'src/sha256.rs', lines 53:0-68:1
     Visibility: public -/
 def sha256.schedule
   (block : Array Std.U8 64#usize) : Result (Array Std.U32 64#usize) := do
@@ -186,7 +195,7 @@ def sha256.schedule
   sha256.schedule_loop1 w1 i
 
 /-- [verissl::sha256::round]:
-    Source: 'src/sha256.rs', lines 69:0-77:1
+    Source: 'src/sha256.rs', lines 72:0-80:1
     Visibility: public -/
 def sha256.round
   (s : Array Std.U32 8#usize) (k : Std.U32) (w : Std.U32) :
@@ -214,7 +223,7 @@ def sha256.round
   ok (Array.make 8#usize [ i14, i9, i11, i12, i16, i1, i4, i5 ])
 
 /-- [verissl::sha256::compress]: loop 0:
-    Source: 'src/sha256.rs', lines 84:4-87:5
+    Source: 'src/sha256.rs', lines 87:4-90:5
     Visibility: public -/
 @[rust_loop]
 def sha256.compress_loop0
@@ -232,7 +241,7 @@ def sha256.compress_loop0
 partial_fixpoint
 
 /-- [verissl::sha256::compress]: loop 1:
-    Source: 'src/sha256.rs', lines 90:4-93:5
+    Source: 'src/sha256.rs', lines 93:4-96:5
     Visibility: public -/
 @[rust_loop]
 def sha256.compress_loop1
@@ -252,7 +261,7 @@ def sha256.compress_loop1
 partial_fixpoint
 
 /-- [verissl::sha256::compress]:
-    Source: 'src/sha256.rs', lines 80:0-95:1
+    Source: 'src/sha256.rs', lines 83:0-98:1
     Visibility: public -/
 def sha256.compress
   (state : Array Std.U32 8#usize) (block : Array Std.U8 64#usize) :
@@ -263,7 +272,7 @@ def sha256.compress
   sha256.compress_loop1 state s state 0#usize
 
 /-- [verissl::sha256::load_block]: loop 0:
-    Source: 'src/sha256.rs', lines 101:4-104:5
+    Source: 'src/sha256.rs', lines 104:4-107:5
     Visibility: public -/
 @[rust_loop]
 def sha256.load_block_loop
@@ -282,7 +291,7 @@ def sha256.load_block_loop
 partial_fixpoint
 
 /-- [verissl::sha256::load_block]:
-    Source: 'src/sha256.rs', lines 98:0-106:1
+    Source: 'src/sha256.rs', lines 101:0-109:1
     Visibility: public -/
 def sha256.load_block
   (msg : Slice Std.U8) (off : Std.Usize) : Result (Array Std.U8 64#usize) := do
@@ -290,7 +299,7 @@ def sha256.load_block
   sha256.load_block_loop msg off block 0#usize
 
 /-- [verissl::sha256::absorb]: loop 0:
-    Source: 'src/sha256.rs', lines 112:4-116:5
+    Source: 'src/sha256.rs', lines 115:4-119:5
     Visibility: public -/
 @[rust_loop]
 def sha256.absorb_loop
@@ -309,7 +318,7 @@ def sha256.absorb_loop
 partial_fixpoint
 
 /-- [verissl::sha256::absorb]:
-    Source: 'src/sha256.rs', lines 109:0-118:1
+    Source: 'src/sha256.rs', lines 112:0-121:1
     Visibility: public -/
 @[reducible]
 def sha256.absorb
@@ -317,7 +326,7 @@ def sha256.absorb
   sha256.absorb_loop msg sha256.H0 0#usize
 
 /-- [verissl::sha256::digest_bytes]: loop 0:
-    Source: 'src/sha256.rs', lines 124:4-131:5
+    Source: 'src/sha256.rs', lines 127:4-134:5
     Visibility: public -/
 @[rust_loop]
 def sha256.digest_bytes_loop
@@ -327,27 +336,29 @@ def sha256.digest_bytes_loop
   := do
   if i < 8#usize
   then
-    let i1 ← Array.index_usize state i
-    let b ← lift (core.num.U32.to_be_bytes i1)
-    let i2 ← Array.index_usize b 0#usize
-    let i3 ← 4#usize * i
-    let out1 ← Array.update out i3 i2
-    let i4 ← Array.index_usize b 1#usize
-    let i5 ← i3 + 1#usize
-    let out2 ← Array.update out1 i5 i4
-    let i6 ← Array.index_usize b 2#usize
-    let i7 ← i3 + 2#usize
-    let out3 ← Array.update out2 i7 i6
-    let i8 ← Array.index_usize b 3#usize
-    let i9 ← i3 + 3#usize
-    let a ← Array.update out3 i9 i8
-    let i10 ← i + 1#usize
-    sha256.digest_bytes_loop state a i10
+    let x ← Array.index_usize state i
+    let i1 ← x >>> 24#i32
+    let i2 ← 4#usize * i
+    let i3 ← lift (UScalar.cast .U8 i1)
+    let out1 ← Array.update out i2 i3
+    let i4 ← x >>> 16#i32
+    let i5 ← i2 + 1#usize
+    let i6 ← lift (UScalar.cast .U8 i4)
+    let out2 ← Array.update out1 i5 i6
+    let i7 ← x >>> 8#i32
+    let i8 ← i2 + 2#usize
+    let i9 ← lift (UScalar.cast .U8 i7)
+    let out3 ← Array.update out2 i8 i9
+    let i10 ← i2 + 3#usize
+    let i11 ← lift (UScalar.cast .U8 x)
+    let a ← Array.update out3 i10 i11
+    let i12 ← i + 1#usize
+    sha256.digest_bytes_loop state a i12
   else ok out
 partial_fixpoint
 
 /-- [verissl::sha256::digest_bytes]:
-    Source: 'src/sha256.rs', lines 121:0-133:1
+    Source: 'src/sha256.rs', lines 124:0-136:1
     Visibility: public -/
 def sha256.digest_bytes
   (state : Array Std.U32 8#usize) : Result (Array Std.U8 32#usize) := do
@@ -355,10 +366,10 @@ def sha256.digest_bytes
   sha256.digest_bytes_loop state out 0#usize
 
 /-- [verissl::sha256::sha256]: loop 0:
-    Source: 'src/sha256.rs', lines 141:4-144:5
+    Source: 'src/sha256.rs', lines 144:4-147:5
     Visibility: public -/
 @[rust_loop]
-def sha256.sha256_loop0
+def sha256.sha256_loop
   (msg : Slice Std.U8) (off : Std.Usize) (rem : Std.Usize)
   (block : Array Std.U8 64#usize) (i : Std.Usize) :
   Result (Array Std.U8 64#usize)
@@ -369,38 +380,19 @@ def sha256.sha256_loop0
     let i2 ← Slice.index_usize msg i1
     let a ← Array.update block i i2
     let i3 ← i + 1#usize
-    sha256.sha256_loop0 msg off rem a i3
-  else ok block
-partial_fixpoint
-
-/-- [verissl::sha256::sha256]: loop 1:
-    Source: 'src/sha256.rs', lines 153:4-156:5
-    Visibility: public -/
-@[rust_loop]
-def sha256.sha256_loop1
-  (block : Array Std.U8 64#usize) (len_bytes : Array Std.U8 8#usize)
-  (j : Std.Usize) :
-  Result (Array Std.U8 64#usize)
-  := do
-  if j < 8#usize
-  then
-    let i ← Array.index_usize len_bytes j
-    let i1 ← 56#usize + j
-    let a ← Array.update block i1 i
-    let j1 ← j + 1#usize
-    sha256.sha256_loop1 a len_bytes j1
+    sha256.sha256_loop msg off rem a i3
   else ok block
 partial_fixpoint
 
 /-- [verissl::sha256::sha256]:
-    Source: 'src/sha256.rs', lines 136:0-159:1
+    Source: 'src/sha256.rs', lines 139:0-164:1
     Visibility: public -/
 def sha256.sha256 (msg : Slice Std.U8) : Result (Array Std.U8 32#usize) := do
   let (state, off) ← sha256.absorb msg
   let i := Slice.len msg
   let rem ← i - off
   let block := Array.repeat 64#usize 0#u8
-  let block1 ← sha256.sha256_loop0 msg off rem block 0#usize
+  let block1 ← sha256.sha256_loop msg off rem block 0#usize
   let (_, index_mut_back) ← Array.index_mut_usize block1 rem
   let (state1, block2) ←
     if rem >= 56#usize
@@ -415,9 +407,30 @@ def sha256.sha256 (msg : Slice Std.U8) : Result (Array Std.U8 32#usize) := do
   let i1 := Slice.len msg
   let i2 ← lift (UScalar.cast .U64 i1)
   let bit_len ← i2 * 8#u64
-  let len_bytes ← lift (core.num.U64.to_be_bytes bit_len)
-  let block3 ← sha256.sha256_loop1 block2 len_bytes 0#usize
-  let state2 ← sha256.compress state1 block3
+  let i3 ← bit_len >>> 56#i32
+  let i4 ← lift (UScalar.cast .U8 i3)
+  let block3 ← Array.update block2 56#usize i4
+  let i5 ← bit_len >>> 48#i32
+  let i6 ← lift (UScalar.cast .U8 i5)
+  let block4 ← Array.update block3 57#usize i6
+  let i7 ← bit_len >>> 40#i32
+  let i8 ← lift (UScalar.cast .U8 i7)
+  let block5 ← Array.update block4 58#usize i8
+  let i9 ← bit_len >>> 32#i32
+  let i10 ← lift (UScalar.cast .U8 i9)
+  let block6 ← Array.update block5 59#usize i10
+  let i11 ← bit_len >>> 24#i32
+  let i12 ← lift (UScalar.cast .U8 i11)
+  let block7 ← Array.update block6 60#usize i12
+  let i13 ← bit_len >>> 16#i32
+  let i14 ← lift (UScalar.cast .U8 i13)
+  let block8 ← Array.update block7 61#usize i14
+  let i15 ← bit_len >>> 8#i32
+  let i16 ← lift (UScalar.cast .U8 i15)
+  let block9 ← Array.update block8 62#usize i16
+  let i17 ← lift (UScalar.cast .U8 bit_len)
+  let block10 ← Array.update block9 63#usize i17
+  let state2 ← sha256.compress state1 block10
   sha256.digest_bytes state2
 
 end verissl

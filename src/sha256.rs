@@ -43,7 +43,10 @@ pub fn small_sigma1(x: u32) -> u32 {
 
 /// Reads the big-endian word at byte offset `4 * i` of a block.
 pub fn be_word(block: &[u8; 64], i: usize) -> u32 {
-    u32::from_be_bytes([block[4 * i], block[4 * i + 1], block[4 * i + 2], block[4 * i + 3]])
+    ((block[4 * i] as u32) << 24)
+        | ((block[4 * i + 1] as u32) << 16)
+        | ((block[4 * i + 2] as u32) << 8)
+        | (block[4 * i + 3] as u32)
 }
 
 /// The message schedule W₀ … W₆₃ (FIPS 180-4, section 6.2.2, step 1).
@@ -122,11 +125,11 @@ pub fn digest_bytes(state: [u32; 8]) -> [u8; 32] {
     let mut out = [0u8; 32];
     let mut i = 0;
     while i < 8 {
-        let b = state[i].to_be_bytes();
-        out[4 * i] = b[0];
-        out[4 * i + 1] = b[1];
-        out[4 * i + 2] = b[2];
-        out[4 * i + 3] = b[3];
+        let x = state[i];
+        out[4 * i] = (x >> 24) as u8;
+        out[4 * i + 1] = (x >> 16) as u8;
+        out[4 * i + 2] = (x >> 8) as u8;
+        out[4 * i + 3] = x as u8;
         i += 1;
     }
     out
@@ -148,12 +151,14 @@ pub fn sha256(msg: &[u8]) -> [u8; 32] {
         block = [0u8; 64];
     }
     let bit_len = (msg.len() as u64) * 8;
-    let len_bytes = bit_len.to_be_bytes();
-    let mut j = 0;
-    while j < 8 {
-        block[56 + j] = len_bytes[j];
-        j += 1;
-    }
+    block[56] = (bit_len >> 56) as u8;
+    block[57] = (bit_len >> 48) as u8;
+    block[58] = (bit_len >> 40) as u8;
+    block[59] = (bit_len >> 32) as u8;
+    block[60] = (bit_len >> 24) as u8;
+    block[61] = (bit_len >> 16) as u8;
+    block[62] = (bit_len >> 8) as u8;
+    block[63] = bit_len as u8;
     state = compress(state, &block);
     digest_bytes(state)
 }
