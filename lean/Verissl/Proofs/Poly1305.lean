@@ -200,9 +200,6 @@ theorem byte_of_mod (N k : Nat) (hk : k < 16) :
 
 theorem u128_size : U128.size = 2 ^ 128 := by rw [U128.size, U128.numBits]; simp [UScalarTy.numBits]
 
-theorem u64_to_u128 (a : U64) : (UScalar.cast UScalarTy.U128 a).val = a.val := by
-  rw [UScalar.cast_val_eq]; simp [UScalarTy.numBits]; scalar_tac
-
 theorem u128_wadd (x y : U128) : (core.num.U128.wrapping_add x y).val = (x.val + y.val) % 2 ^ 128 := by
   rw [core.num.U128.wrapping_add_val_eq]; simp [u128_size]
 

@@ -13,9 +13,10 @@ subtraction, multiplication and reduction compute `lv` modulo p = 2²⁵⁵ − 
 
 namespace verissl.x25519
 open Spec.X25519 (p)
-open verissl.poly1305 (five index5)
+open verissl.poly1305 (five index5 u64_to_u128)
 
-/-- The value of five 51-bit limbs. -/
+/-- The value of five 51-bit limbs. Products leave limbs below 2⁵¹ + 2²¹, which is what `fe_sub`
+needs of its second operand. -/
 def lv : List U64 → Nat
   | [a, b, c, d, e] => a.val + 2^51 * b.val + 2^102 * c.val + 2^153 * d.val + 2^204 * e.val
   | _ => 0
@@ -76,9 +77,6 @@ theorem two_p_limbs :
 
 /-! ## Multiplication -/
 
-theorem u64_to_u128 (a : U64) : (UScalar.cast UScalarTy.U128 a).val = a.val := by
-  rw [UScalar.cast_val_eq]; simp [UScalarTy.numBits]; scalar_tac
-
 @[step] theorem dot5.spec (a : Array U64 5#usize) (b0 b1 b2 b3 b4 : U64)
     (ha : ∀ x ∈ a.val, x.val < 2^54) (hb0 : b0.val < 2^59) (hb1 : b1.val < 2^59)
     (hb2 : b2.val < 2^59) (hb3 : b3.val < 2^59) (hb4 : b4.val < 2^59) :
@@ -105,7 +103,7 @@ theorem u64_to_u128 (a : U64) : (UScalar.cast UScalarTy.U128 a).val = a.val := b
     (hd2 : d2.val < 2^116) (hd3 : d3.val < 2^116) (hd4 : d4.val < 2^116) :
     carry d0 d1 d2 d3 d4 ⦃ o =>
       lv o.val % p = (d0.val + 2^51 * d1.val + 2^102 * d2.val + 2^153 * d3.val + 2^204 * d4.val) % p ∧
-      ∀ x ∈ o.val, x.val < 2^52 ⦄ := by
+      ∀ x ∈ o.val, x.val < 2^51 + 2^21 ⦄ := by
   unfold carry
   step*
   all_goals (subst_vars; limb51_omega)
@@ -126,7 +124,7 @@ theorem fold_identity (a0 a1 a2 a3 a4 b0 b1 b2 b3 b4 : Nat) :
 
 @[step] theorem fe_mul.spec (a b : Array U64 5#usize) (ha : ∀ x ∈ a.val, x.val < 2^54)
     (hb : ∀ x ∈ b.val, x.val < 2^54) :
-    fe_mul a b ⦃ o => lv o.val % p = (lv a.val * lv b.val) % p ∧ ∀ x ∈ o.val, x.val < 2^52 ⦄ := by
+    fe_mul a b ⦃ o => lv o.val % p = (lv a.val * lv b.val) % p ∧ ∀ x ∈ o.val, x.val < 2^51 + 2^21 ⦄ := by
   obtain ⟨b0, b1, b2, b3, b4, hbv⟩ := five b
   obtain ⟨a0, a1, a2, a3, a4, hav⟩ := five a
   have hb' := hb

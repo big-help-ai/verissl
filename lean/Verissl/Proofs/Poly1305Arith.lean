@@ -37,6 +37,10 @@ macro "limb_omega" : tactic => `(tactic| (
     Option.getD_some] at *
   scalar_tac))
 
+/-- Widening a `u64` to `u128` keeps its value. -/
+theorem u64_to_u128 (a : U64) : (UScalar.cast UScalarTy.U128 a).val = a.val := by
+  rw [UScalar.cast_val_eq]; simp [UScalarTy.numBits]; scalar_tac
+
 /-! ## Multiplication -/
 
 @[step] theorem dot5.spec (h : Array U64 5#usize) (b0 b1 b2 b3 b4 : U64)
