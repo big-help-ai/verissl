@@ -13,11 +13,6 @@ namespace Spec.Poly1305
 /-- The prime 2¹³⁰ − 5. -/
 def p : Nat := 2 ^ 130 - 5
 
-/-- `le_bytes_to_num`: a byte string as a little-endian number. -/
-def leBytesToNum : List Byte → Nat
-  | [] => 0
-  | b :: bs => b.toNat + 256 * leBytesToNum bs
-
 /-- `num_to_16_le_bytes`: the low 128 bits of a number as 16 little-endian bytes. -/
 def numTo16LeBytes (n : Nat) : List Byte :=
   (List.range 16).map fun i => BitVec.ofNat 8 (n / 256 ^ i)

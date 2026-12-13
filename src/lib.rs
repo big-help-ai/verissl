@@ -16,3 +16,4 @@ pub mod hkdf;
 pub mod hmac;
 pub mod poly1305;
 pub mod sha256;
+pub mod x25519;

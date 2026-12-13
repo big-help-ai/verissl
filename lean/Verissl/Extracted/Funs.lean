@@ -1395,4 +1395,502 @@ def hkdf.expand
   let s := alloc.vec.Vec.deref all
   bytes.append_prefix (alloc.vec.Vec.new Std.U8) s len
 
+/-- [verissl::x25519::M51]
+    Source: 'src/x25519.rs', lines 9:0-9:33 -/
+@[global_simps, irreducible] def x25519.M51 : Std.U64 := 2251799813685247#u64
+
+/-- [verissl::x25519::fe_decode]:
+    Source: 'src/x25519.rs', lines 15:0-25:1
+    Visibility: public -/
+def x25519.fe_decode
+  (b : Array Std.U8 32#usize) : Result (Array Std.U64 5#usize) := do
+  let s ← lift (Array.to_slice b)
+  let lo ← poly1305.load_le s 0#usize 16#usize
+  let s1 ← lift (Array.to_slice b)
+  let hi ← poly1305.load_le s1 16#usize 16#usize
+  let i ← lift (lo &&& 2251799813685247#u128)
+  let i1 ← lift (UScalar.cast .U64 i)
+  let i2 ← lo >>> 51#i32
+  let i3 ← lift (i2 &&& 2251799813685247#u128)
+  let i4 ← lift (UScalar.cast .U64 i3)
+  let i5 ← lo >>> 102#i32
+  let i6 ← hi <<< 26#i32
+  let i7 ← i5 + i6
+  let i8 ← lift (i7 &&& 2251799813685247#u128)
+  let i9 ← lift (UScalar.cast .U64 i8)
+  let i10 ← hi >>> 25#i32
+  let i11 ← lift (i10 &&& 2251799813685247#u128)
+  let i12 ← lift (UScalar.cast .U64 i11)
+  let i13 ← hi >>> 76#i32
+  let i14 ← lift (i13 &&& 2251799813685247#u128)
+  let i15 ← lift (UScalar.cast .U64 i14)
+  ok (Array.make 5#usize [ i1, i4, i9, i12, i15 ])
+
+/-- [verissl::x25519::fe_add]:
+    Source: 'src/x25519.rs', lines 28:0-30:1
+    Visibility: public -/
+def x25519.fe_add
+  (a : Array Std.U64 5#usize) (b : Array Std.U64 5#usize) :
+  Result (Array Std.U64 5#usize)
+  := do
+  let i ← Array.index_usize a 0#usize
+  let i1 ← Array.index_usize b 0#usize
+  let i2 ← i + i1
+  let i3 ← Array.index_usize a 1#usize
+  let i4 ← Array.index_usize b 1#usize
+  let i5 ← i3 + i4
+  let i6 ← Array.index_usize a 2#usize
+  let i7 ← Array.index_usize b 2#usize
+  let i8 ← i6 + i7
+  let i9 ← Array.index_usize a 3#usize
+  let i10 ← Array.index_usize b 3#usize
+  let i11 ← i9 + i10
+  let i12 ← Array.index_usize a 4#usize
+  let i13 ← Array.index_usize b 4#usize
+  let i14 ← i12 + i13
+  ok (Array.make 5#usize [ i2, i5, i8, i11, i14 ])
+
+/-- [verissl::x25519::fe_sub]:
+    Source: 'src/x25519.rs', lines 33:0-41:1
+    Visibility: public -/
+def x25519.fe_sub
+  (a : Array Std.U64 5#usize) (b : Array Std.U64 5#usize) :
+  Result (Array Std.U64 5#usize)
+  := do
+  let i ← Array.index_usize a 0#usize
+  let i1 ← i + 4503599627370458#u64
+  let i2 ← Array.index_usize b 0#usize
+  let i3 ← i1 - i2
+  let i4 ← Array.index_usize a 1#usize
+  let i5 ← i4 + 4503599627370494#u64
+  let i6 ← Array.index_usize b 1#usize
+  let i7 ← i5 - i6
+  let i8 ← Array.index_usize a 2#usize
+  let i9 ← i8 + 4503599627370494#u64
+  let i10 ← Array.index_usize b 2#usize
+  let i11 ← i9 - i10
+  let i12 ← Array.index_usize a 3#usize
+  let i13 ← i12 + 4503599627370494#u64
+  let i14 ← Array.index_usize b 3#usize
+  let i15 ← i13 - i14
+  let i16 ← Array.index_usize a 4#usize
+  let i17 ← i16 + 4503599627370494#u64
+  let i18 ← Array.index_usize b 4#usize
+  let i19 ← i17 - i18
+  ok (Array.make 5#usize [ i3, i7, i11, i15, i19 ])
+
+/-- [verissl::x25519::dot5]:
+    Source: 'src/x25519.rs', lines 44:0-50:1
+    Visibility: public -/
+def x25519.dot5
+  (a : Array Std.U64 5#usize) (b0 : Std.U64) (b1 : Std.U64) (b2 : Std.U64)
+  (b3 : Std.U64) (b4 : Std.U64) :
+  Result Std.U128
+  := do
+  let i ← Array.index_usize a 0#usize
+  let i1 ← lift (UScalar.cast .U128 i)
+  let i2 ← lift (UScalar.cast .U128 b0)
+  let i3 ← i1 * i2
+  let i4 ← Array.index_usize a 1#usize
+  let i5 ← lift (UScalar.cast .U128 i4)
+  let i6 ← lift (UScalar.cast .U128 b1)
+  let i7 ← i5 * i6
+  let i8 ← i3 + i7
+  let i9 ← Array.index_usize a 2#usize
+  let i10 ← lift (UScalar.cast .U128 i9)
+  let i11 ← lift (UScalar.cast .U128 b2)
+  let i12 ← i10 * i11
+  let i13 ← i8 + i12
+  let i14 ← Array.index_usize a 3#usize
+  let i15 ← lift (UScalar.cast .U128 i14)
+  let i16 ← lift (UScalar.cast .U128 b3)
+  let i17 ← i15 * i16
+  let i18 ← i13 + i17
+  let i19 ← Array.index_usize a 4#usize
+  let i20 ← lift (UScalar.cast .U128 i19)
+  let i21 ← lift (UScalar.cast .U128 b4)
+  let i22 ← i20 * i21
+  i18 + i22
+
+/-- [verissl::x25519::carry]:
+    Source: 'src/x25519.rs', lines 54:0-68:1
+    Visibility: public -/
+def x25519.carry
+  (d0 : Std.U128) (d1 : Std.U128) (d2 : Std.U128) (d3 : Std.U128)
+  (d4 : Std.U128) :
+  Result (Array Std.U64 5#usize)
+  := do
+  let i ← d0 >>> 51#i32
+  let d11 ← d1 + i
+  let i1 ← d11 >>> 51#i32
+  let d21 ← d2 + i1
+  let i2 ← d21 >>> 51#i32
+  let d31 ← d3 + i2
+  let i3 ← d31 >>> 51#i32
+  let d41 ← d4 + i3
+  let i4 ← lift (d0 &&& 2251799813685247#u128)
+  let i5 ← d41 >>> 51#i32
+  let i6 ← i5 * 19#u128
+  let h0 ← i4 + i6
+  let i7 ← lift (d11 &&& 2251799813685247#u128)
+  let i8 ← h0 >>> 51#i32
+  let h1 ← i7 + i8
+  let i9 ← lift (h0 &&& 2251799813685247#u128)
+  let i10 ← lift (UScalar.cast .U64 i9)
+  let i11 ← lift (UScalar.cast .U64 h1)
+  let i12 ← lift (d21 &&& 2251799813685247#u128)
+  let i13 ← lift (UScalar.cast .U64 i12)
+  let i14 ← lift (d31 &&& 2251799813685247#u128)
+  let i15 ← lift (UScalar.cast .U64 i14)
+  let i16 ← lift (d41 &&& 2251799813685247#u128)
+  let i17 ← lift (UScalar.cast .U64 i16)
+  ok (Array.make 5#usize [ i10, i11, i13, i15, i17 ])
+
+/-- [verissl::x25519::fe_mul]:
+    Source: 'src/x25519.rs', lines 71:0-83:1
+    Visibility: public -/
+def x25519.fe_mul
+  (a : Array Std.U64 5#usize) (b : Array Std.U64 5#usize) :
+  Result (Array Std.U64 5#usize)
+  := do
+  let i ← Array.index_usize b 1#usize
+  let s1 ← i * 19#u64
+  let i1 ← Array.index_usize b 2#usize
+  let s2 ← i1 * 19#u64
+  let i2 ← Array.index_usize b 3#usize
+  let s3 ← i2 * 19#u64
+  let i3 ← Array.index_usize b 4#usize
+  let s4 ← i3 * 19#u64
+  let i4 ← Array.index_usize b 0#usize
+  let i5 ← x25519.dot5 a i4 s4 s3 s2 s1
+  let i6 ← x25519.dot5 a i i4 s4 s3 s2
+  let i7 ← x25519.dot5 a i1 i i4 s4 s3
+  let i8 ← x25519.dot5 a i2 i1 i i4 s4
+  let i9 ← x25519.dot5 a i3 i2 i1 i i4
+  x25519.carry i5 i6 i7 i8 i9
+
+/-- [verissl::x25519::fe_cswap]:
+    Source: 'src/x25519.rs', lines 86:0-97:1
+    Visibility: public -/
+def x25519.fe_cswap
+  (swap : Std.U64) (a : Array Std.U64 5#usize) (b : Array Std.U64 5#usize) :
+  Result ((Array Std.U64 5#usize) × (Array Std.U64 5#usize))
+  := do
+  let mask ← lift (core.num.U64.wrapping_sub 0#u64 swap)
+  let i ← Array.index_usize a 0#usize
+  let i1 ← Array.index_usize b 0#usize
+  let i2 ← lift (i ^^^ i1)
+  let t0 ← lift (mask &&& i2)
+  let i3 ← Array.index_usize a 1#usize
+  let i4 ← Array.index_usize b 1#usize
+  let i5 ← lift (i3 ^^^ i4)
+  let t1 ← lift (mask &&& i5)
+  let i6 ← Array.index_usize a 2#usize
+  let i7 ← Array.index_usize b 2#usize
+  let i8 ← lift (i6 ^^^ i7)
+  let t2 ← lift (mask &&& i8)
+  let i9 ← Array.index_usize a 3#usize
+  let i10 ← Array.index_usize b 3#usize
+  let i11 ← lift (i9 ^^^ i10)
+  let t3 ← lift (mask &&& i11)
+  let i12 ← Array.index_usize a 4#usize
+  let i13 ← Array.index_usize b 4#usize
+  let i14 ← lift (i12 ^^^ i13)
+  let t4 ← lift (mask &&& i14)
+  let i15 ← lift (i ^^^ t0)
+  let i16 ← lift (i3 ^^^ t1)
+  let i17 ← lift (i6 ^^^ t2)
+  let i18 ← lift (i9 ^^^ t3)
+  let i19 ← lift (i12 ^^^ t4)
+  let i20 ← lift (i1 ^^^ t0)
+  let i21 ← lift (i4 ^^^ t1)
+  let i22 ← lift (i7 ^^^ t2)
+  let i23 ← lift (i10 ^^^ t3)
+  let i24 ← lift (i13 ^^^ t4)
+  ok (Array.make 5#usize [ i15, i16, i17, i18, i19 ],
+    Array.make 5#usize [ i20, i21, i22, i23, i24 ])
+
+/-- [verissl::x25519::P_MINUS_2]
+    Source: 'src/x25519.rs', lines 100:0-103:2 -/
+@[global_simps, irreducible]
+def x25519.P_MINUS_2 : Array Std.U8 32#usize :=
+  Array.make 32#usize [
+    235#u8, 255#u8, 255#u8, 255#u8, 255#u8, 255#u8, 255#u8, 255#u8, 255#u8,
+    255#u8, 255#u8, 255#u8, 255#u8, 255#u8, 255#u8, 255#u8, 255#u8, 255#u8,
+    255#u8, 255#u8, 255#u8, 255#u8, 255#u8, 255#u8, 255#u8, 255#u8, 255#u8,
+    255#u8, 255#u8, 255#u8, 255#u8, 127#u8
+    ]
+
+/-- [verissl::x25519::fe_invert]: loop 0:
+    Source: 'src/x25519.rs', lines 109:4-115:5
+    Visibility: public -/
+@[rust_loop]
+def x25519.fe_invert_loop
+  (z : Array Std.U64 5#usize) (r : Array Std.U64 5#usize) (i : Std.Usize) :
+  Result (Array Std.U64 5#usize)
+  := do
+  if i > 0#usize
+  then
+    let i1 ← i - 1#usize
+    let r1 ← x25519.fe_mul r r
+    let i2 ← i1 / 8#usize
+    let i3 ← Array.index_usize x25519.P_MINUS_2 i2
+    let i4 ← i1 % 8#usize
+    let i5 ← i3 >>> i4
+    let i6 ← lift (i5 &&& 1#u8)
+    if i6 = 1#u8
+    then let r2 ← x25519.fe_mul r1 z
+         x25519.fe_invert_loop z r2 i1
+    else x25519.fe_invert_loop z r1 i1
+  else ok r
+partial_fixpoint
+
+/-- [verissl::x25519::fe_invert]:
+    Source: 'src/x25519.rs', lines 106:0-117:1
+    Visibility: public -/
+@[reducible]
+def x25519.fe_invert
+  (z : Array Std.U64 5#usize) : Result (Array Std.U64 5#usize) := do
+  x25519.fe_invert_loop z
+    (Array.make 5#usize [ 1#u64, 0#u64, 0#u64, 0#u64, 0#u64 ]) 255#usize
+
+/-- [verissl::x25519::carry_full]:
+    Source: 'src/x25519.rs', lines 120:0-127:1
+    Visibility: public -/
+def x25519.carry_full
+  (h : Array Std.U64 5#usize) : Result (Array Std.U64 5#usize) := do
+  let i ← Array.index_usize h 1#usize
+  let i1 ← Array.index_usize h 0#usize
+  let i2 ← i1 >>> 51#i32
+  let h1 ← i + i2
+  let i3 ← Array.index_usize h 2#usize
+  let i4 ← h1 >>> 51#i32
+  let h2 ← i3 + i4
+  let i5 ← Array.index_usize h 3#usize
+  let i6 ← h2 >>> 51#i32
+  let h3 ← i5 + i6
+  let i7 ← Array.index_usize h 4#usize
+  let i8 ← h3 >>> 51#i32
+  let h4 ← i7 + i8
+  let i9 ← lift (i1 &&& x25519.M51)
+  let i10 ← h4 >>> 51#i32
+  let i11 ← i10 * 19#u64
+  let h0 ← i9 + i11
+  let i12 ← lift (h0 &&& x25519.M51)
+  let i13 ← lift (h1 &&& x25519.M51)
+  let i14 ← h0 >>> 51#i32
+  let i15 ← i13 + i14
+  let i16 ← lift (h2 &&& x25519.M51)
+  let i17 ← lift (h3 &&& x25519.M51)
+  let i18 ← lift (h4 &&& x25519.M51)
+  ok (Array.make 5#usize [ i12, i15, i16, i17, i18 ])
+
+/-- [verissl::x25519::reduce_q]:
+    Source: 'src/x25519.rs', lines 130:0-136:1
+    Visibility: public -/
+def x25519.reduce_q (h : Array Std.U64 5#usize) : Result Std.U64 := do
+  let i ← Array.index_usize h 0#usize
+  let i1 ← i + 19#u64
+  let q ← i1 >>> 51#i32
+  let i2 ← Array.index_usize h 1#usize
+  let i3 ← i2 + q
+  let q1 ← i3 >>> 51#i32
+  let i4 ← Array.index_usize h 2#usize
+  let i5 ← i4 + q1
+  let q2 ← i5 >>> 51#i32
+  let i6 ← Array.index_usize h 3#usize
+  let i7 ← i6 + q2
+  let q3 ← i7 >>> 51#i32
+  let i8 ← Array.index_usize h 4#usize
+  let i9 ← i8 + q3
+  i9 >>> 51#i32
+
+/-- [verissl::x25519::sub_pq]:
+    Source: 'src/x25519.rs', lines 139:0-146:1
+    Visibility: public -/
+def x25519.sub_pq
+  (h : Array Std.U64 5#usize) (q : Std.U64) :
+  Result (Array Std.U64 5#usize)
+  := do
+  let i ← Array.index_usize h 0#usize
+  let i1 ← 19#u64 * q
+  let h0 ← i + i1
+  let i2 ← Array.index_usize h 1#usize
+  let i3 ← h0 >>> 51#i32
+  let h1 ← i2 + i3
+  let i4 ← Array.index_usize h 2#usize
+  let i5 ← h1 >>> 51#i32
+  let h2 ← i4 + i5
+  let i6 ← Array.index_usize h 3#usize
+  let i7 ← h2 >>> 51#i32
+  let h3 ← i6 + i7
+  let i8 ← Array.index_usize h 4#usize
+  let i9 ← h3 >>> 51#i32
+  let h4 ← i8 + i9
+  let i10 ← lift (h0 &&& x25519.M51)
+  let i11 ← lift (h1 &&& x25519.M51)
+  let i12 ← lift (h2 &&& x25519.M51)
+  let i13 ← lift (h3 &&& x25519.M51)
+  let i14 ← lift (h4 &&& x25519.M51)
+  ok (Array.make 5#usize [ i10, i11, i12, i13, i14 ])
+
+/-- [verissl::x25519::fe_reduce]:
+    Source: 'src/x25519.rs', lines 151:0-154:1
+    Visibility: public -/
+def x25519.fe_reduce
+  (h : Array Std.U64 5#usize) : Result (Array Std.U64 5#usize) := do
+  let h1 ← x25519.carry_full h
+  let i ← x25519.reduce_q h1
+  x25519.sub_pq h1 i
+
+/-- [verissl::x25519::fe_encode]: loop 0:
+    Source: 'src/x25519.rs', lines 167:4-171:5
+    Visibility: public -/
+@[rust_loop]
+def x25519.fe_encode_loop
+  (lo : Std.U128) (hi : Std.U128) (out : Array Std.U8 32#usize) (i : Std.Usize)
+  :
+  Result (Array Std.U8 32#usize)
+  := do
+  if i < 16#usize
+  then
+    let i1 ← 8#usize * i
+    let i2 ← lo >>> i1
+    let i3 ← lift (UScalar.cast .U8 i2)
+    let out1 ← Array.update out i i3
+    let i4 ← hi >>> i1
+    let i5 ← 16#usize + i
+    let i6 ← lift (UScalar.cast .U8 i4)
+    let a ← Array.update out1 i5 i6
+    let i7 ← i + 1#usize
+    x25519.fe_encode_loop lo hi a i7
+  else ok out
+partial_fixpoint
+
+/-- [verissl::x25519::fe_encode]:
+    Source: 'src/x25519.rs', lines 157:0-173:1
+    Visibility: public -/
+def x25519.fe_encode
+  (h : Array Std.U64 5#usize) : Result (Array Std.U8 32#usize) := do
+  let h1 ← x25519.fe_reduce h
+  let i ← Array.index_usize h1 0#usize
+  let i1 ← lift (UScalar.cast .U128 i)
+  let i2 ← Array.index_usize h1 1#usize
+  let i3 ← lift (UScalar.cast .U128 i2)
+  let i4 ← i3 <<< 51#i32
+  let i5 ← lift (core.num.U128.wrapping_add i1 i4)
+  let i6 ← Array.index_usize h1 2#usize
+  let i7 ← lift (UScalar.cast .U128 i6)
+  let i8 ← i7 <<< 102#i32
+  let lo ← lift (core.num.U128.wrapping_add i5 i8)
+  let i9 ← i6 >>> 26#i32
+  let i10 ← lift (UScalar.cast .U128 i9)
+  let i11 ← Array.index_usize h1 3#usize
+  let i12 ← lift (UScalar.cast .U128 i11)
+  let i13 ← i12 <<< 25#i32
+  let i14 ← lift (core.num.U128.wrapping_add i10 i13)
+  let i15 ← Array.index_usize h1 4#usize
+  let i16 ← lift (UScalar.cast .U128 i15)
+  let i17 ← i16 <<< 76#i32
+  let hi ← lift (core.num.U128.wrapping_add i14 i17)
+  let out := Array.repeat 32#usize 0#u8
+  x25519.fe_encode_loop lo hi out 0#usize
+
+/-- [verissl::x25519::clamp]:
+    Source: 'src/x25519.rs', lines 176:0-182:1
+    Visibility: public -/
+def x25519.clamp
+  (k : Array Std.U8 32#usize) : Result (Array Std.U8 32#usize) := do
+  let i ← Array.index_usize k 0#usize
+  let i1 ← lift (i &&& 248#u8)
+  let k1 ← Array.update k 0#usize i1
+  let i2 ← Array.index_usize k1 31#usize
+  let i3 ← lift (i2 &&& 127#u8)
+  let k2 ← Array.update k1 31#usize i3
+  let i4 ← Array.index_usize k2 31#usize
+  let i5 ← lift (i4 ||| 64#u8)
+  Array.update k2 31#usize i5
+
+/-- [verissl::x25519::ladder_step]:
+    Source: 'src/x25519.rs', lines 185:0-202:1
+    Visibility: public -/
+def x25519.ladder_step
+  (x1 : Array Std.U64 5#usize) (x2 : Array Std.U64 5#usize)
+  (z2 : Array Std.U64 5#usize) (x3 : Array Std.U64 5#usize)
+  (z3 : Array Std.U64 5#usize) :
+  Result ((Array Std.U64 5#usize) × (Array Std.U64 5#usize) × (Array Std.U64
+    5#usize) × (Array Std.U64 5#usize))
+  := do
+  let a ← x25519.fe_add x2 z2
+  let aa ← x25519.fe_mul a a
+  let b ← x25519.fe_sub x2 z2
+  let bb ← x25519.fe_mul b b
+  let e ← x25519.fe_sub aa bb
+  let c ← x25519.fe_add x3 z3
+  let d ← x25519.fe_sub x3 z3
+  let da ← x25519.fe_mul d a
+  let cb ← x25519.fe_mul c b
+  let s ← x25519.fe_add da cb
+  let x31 ← x25519.fe_mul s s
+  let t ← x25519.fe_sub da cb
+  let a1 ← x25519.fe_mul t t
+  let z31 ← x25519.fe_mul x1 a1
+  let x21 ← x25519.fe_mul aa bb
+  let a2 ←
+    x25519.fe_mul
+      (Array.make 5#usize [ 121665#u64, 0#u64, 0#u64, 0#u64, 0#u64 ]) e
+  let a3 ← x25519.fe_add aa a2
+  let z21 ← x25519.fe_mul e a3
+  ok (x21, z21, x31, z31)
+
+/-- [verissl::x25519::x25519]: loop 0:
+    Source: 'src/x25519.rs', lines 214:4-226:5
+    Visibility: public -/
+@[rust_loop]
+def x25519.x25519_loop
+  (k : Array Std.U8 32#usize) (x1 : Array Std.U64 5#usize)
+  (x2 : Array Std.U64 5#usize) (z2 : Array Std.U64 5#usize)
+  (x3 : Array Std.U64 5#usize) (z3 : Array Std.U64 5#usize) (swap : Std.U64)
+  (t : Std.Usize) :
+  Result ((Array Std.U64 5#usize) × (Array Std.U64 5#usize) × (Array Std.U64
+    5#usize) × (Array Std.U64 5#usize) × Std.U64)
+  := do
+  if t > 0#usize
+  then
+    let t1 ← t - 1#usize
+    let i ← t1 / 8#usize
+    let i1 ← Array.index_usize k i
+    let i2 ← t1 % 8#usize
+    let i3 ← i1 >>> i2
+    let i4 ← lift (i3 &&& 1#u8)
+    let kt ← lift (UScalar.cast .U64 i4)
+    let swap1 ← lift (swap ^^^ kt)
+    let (a, b) ← x25519.fe_cswap swap1 x2 x3
+    let (c, d) ← x25519.fe_cswap swap1 z2 z3
+    let (nx2, nz2, nx3, nz3) ← x25519.ladder_step x1 a c b d
+    x25519.x25519_loop k x1 nx2 nz2 nx3 nz3 kt t1
+  else ok (x2, z2, x3, z3, swap)
+partial_fixpoint
+
+/-- [verissl::x25519::x25519]:
+    Source: 'src/x25519.rs', lines 205:0-230:1
+    Visibility: public -/
+def x25519.x25519
+  (k : Array Std.U8 32#usize) (u : Array Std.U8 32#usize) :
+  Result (Array Std.U8 32#usize)
+  := do
+  let k1 ← x25519.clamp k
+  let x1 ← x25519.fe_decode u
+  let z2 := Array.repeat 5#usize 0#u64
+  let (x2, z21, x3, z3, swap) ←
+    x25519.x25519_loop k1 x1
+      (Array.make 5#usize [ 1#u64, 0#u64, 0#u64, 0#u64, 0#u64 ]) z2 x1
+      (Array.make 5#usize [ 1#u64, 0#u64, 0#u64, 0#u64, 0#u64 ]) 0#u64
+      255#usize
+  let (x21, _) ← x25519.fe_cswap swap x2 x3
+  let (z22, _) ← x25519.fe_cswap swap z21 z3
+  let a ← x25519.fe_invert z22
+  let a1 ← x25519.fe_mul x21 a
+  x25519.fe_encode a1
+
 end verissl

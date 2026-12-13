@@ -40,6 +40,12 @@ def wordLEAt (m : List Byte) (i : Nat) : Word :=
 def blocks (n : Nat) (m : List Byte) : List (List Byte) :=
   (List.range (m.length / n)).map fun i => (m.drop (n * i)).take n
 
+/-- A byte string as a little-endian number (RFC 8439 `le_bytes_to_num`, RFC 7748
+`decodeLittleEndian`). -/
+def leBytesToNum : List Byte → Nat
+  | [] => 0
+  | b :: bs => b.toNat + 256 * leBytesToNum bs
+
 /-- A string literal as bytes (UTF-8), for test vectors. -/
 def ascii (s : String) : List Byte := s.toUTF8.toList.map (·.toBitVec)
 
