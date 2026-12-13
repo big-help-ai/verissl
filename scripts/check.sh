@@ -7,6 +7,4 @@ cargo test --quiet
 scripts/extract.sh
 git diff --exit-code -- lean/Verissl/Extracted || { echo "Extracted Lean is stale: commit the regenerated files" >&2; exit 1; }
 cd lean
-PATH="$HOME/.elan/bin:$PATH" lake build
-# No proof may rely on sorry or on extra axioms.
-PATH="$HOME/.elan/bin:$PATH" lake env lean Verissl/Audit.lean
+PATH="$HOME/.elan/bin:$PATH" lake build   # includes Verissl/Audit.lean, which fails on sorry or extra axioms
