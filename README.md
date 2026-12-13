@@ -36,7 +36,7 @@ The build checks that every theorem uses only Lean's three standard axioms (`pro
 
 ## What you have to trust
 
-- **The specs** in `lean/Verissl/Spec/`: `Sha256.lean` (84 lines), `Hmac.lean` (32), `Hkdf.lean` (31), `Chacha20.lean` (68) and `Bytes.lean`. They are written to be read side by side with FIPS 180-4, FIPS 198-1, RFC 5869 and RFC 8439 and are independent of the Rust code. `lean/Verissl/SpecTests/` checks them against the FIPS/NIST, RFC 4231, RFC 5869 and RFC 8439 test vectors, the 55/56/64-byte padding boundaries and a 64-byte HMAC key, so a typo in a spec would show up there.
+- **The specs** in `lean/Verissl/Spec/`: `Sha256.lean` (84 lines), `Hmac.lean` (32), `Hkdf.lean` (31), `Chacha20.lean` (65) and `Bytes.lean`. They are written to be read side by side with FIPS 180-4, FIPS 198-1, RFC 5869 and RFC 8439 and are independent of the Rust code. `lean/Verissl/SpecTests/` checks them against the FIPS/NIST, RFC 4231, RFC 5869 and RFC 8439 test vectors, the 55/56/64-byte padding boundaries and a 64-byte HMAC key, so a typo in a spec would show up there.
 - **Charon and Aeneas**: that the generated `lean/Verissl/Extracted/Funs.lean` means what the Rust means, including Aeneas's Lean models of `u32` arithmetic, rotations, casts, arrays, slices and `Vec`.
 - **rustc**, which compiles the same source to machine code.
 - **The Lean kernel.**

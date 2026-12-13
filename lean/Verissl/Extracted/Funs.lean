@@ -849,4 +849,387 @@ def hkdf.expand
   let s := alloc.vec.Vec.deref all
   bytes.append_prefix (alloc.vec.Vec.new Std.U8) s len
 
+/-- [verissl::poly1305::M26]
+    Source: 'src/poly1305.rs', lines 7:0-7:27 -/
+@[global_simps, irreducible] def poly1305.M26 : Std.U64 := 67108863#u64
+
+/-- [verissl::poly1305::load_le]: loop 0:
+    Source: 'src/poly1305.rs', lines 13:4-16:5
+    Visibility: public -/
+@[rust_loop]
+def poly1305.load_le_loop
+  (b : Slice Std.U8) (off : Std.Usize) (len : Std.Usize) (x : Std.U128)
+  (i : Std.Usize) :
+  Result Std.U128
+  := do
+  if i < len
+  then
+    let i1 ← off + i
+    let i2 ← Slice.index_usize b i1
+    let i3 ← lift (UScalar.cast .U128 i2)
+    let i4 ← 8#usize * i
+    let i5 ← i3 <<< i4
+    let x1 ← x + i5
+    let i6 ← i + 1#usize
+    poly1305.load_le_loop b off len x1 i6
+  else ok x
+partial_fixpoint
+
+/-- [verissl::poly1305::load_le]:
+    Source: 'src/poly1305.rs', lines 10:0-18:1
+    Visibility: public -/
+@[reducible]
+def poly1305.load_le
+  (b : Slice Std.U8) (off : Std.Usize) (len : Std.Usize) :
+  Result Std.U128
+  := do
+  poly1305.load_le_loop b off len 0#u128 0#usize
+
+/-- [verissl::poly1305::limbs]:
+    Source: 'src/poly1305.rs', lines 21:0-29:1
+    Visibility: public -/
+def poly1305.limbs (x : Std.U128) : Result (Array Std.U64 5#usize) := do
+  let i ← lift (x &&& 67108863#u128)
+  let i1 ← lift (UScalar.cast .U64 i)
+  let i2 ← x >>> 26#i32
+  let i3 ← lift (i2 &&& 67108863#u128)
+  let i4 ← lift (UScalar.cast .U64 i3)
+  let i5 ← x >>> 52#i32
+  let i6 ← lift (i5 &&& 67108863#u128)
+  let i7 ← lift (UScalar.cast .U64 i6)
+  let i8 ← x >>> 78#i32
+  let i9 ← lift (i8 &&& 67108863#u128)
+  let i10 ← lift (UScalar.cast .U64 i9)
+  let i11 ← x >>> 104#i32
+  let i12 ← lift (UScalar.cast .U64 i11)
+  ok (Array.make 5#usize [ i1, i4, i7, i10, i12 ])
+
+/-- [verissl::poly1305::add]:
+    Source: 'src/poly1305.rs', lines 32:0-34:1
+    Visibility: public -/
+def poly1305.add
+  (h : Array Std.U64 5#usize) (m : Array Std.U64 5#usize) :
+  Result (Array Std.U64 5#usize)
+  := do
+  let i ← Array.index_usize h 0#usize
+  let i1 ← Array.index_usize m 0#usize
+  let i2 ← i + i1
+  let i3 ← Array.index_usize h 1#usize
+  let i4 ← Array.index_usize m 1#usize
+  let i5 ← i3 + i4
+  let i6 ← Array.index_usize h 2#usize
+  let i7 ← Array.index_usize m 2#usize
+  let i8 ← i6 + i7
+  let i9 ← Array.index_usize h 3#usize
+  let i10 ← Array.index_usize m 3#usize
+  let i11 ← i9 + i10
+  let i12 ← Array.index_usize h 4#usize
+  let i13 ← Array.index_usize m 4#usize
+  let i14 ← i12 + i13
+  ok (Array.make 5#usize [ i2, i5, i8, i11, i14 ])
+
+/-- [verissl::poly1305::dot5]:
+    Source: 'src/poly1305.rs', lines 37:0-39:1
+    Visibility: public -/
+def poly1305.dot5
+  (a : Array Std.U64 5#usize) (b0 : Std.U64) (b1 : Std.U64) (b2 : Std.U64)
+  (b3 : Std.U64) (b4 : Std.U64) :
+  Result Std.U64
+  := do
+  let i ← Array.index_usize a 0#usize
+  let i1 ← i * b0
+  let i2 ← Array.index_usize a 1#usize
+  let i3 ← i2 * b1
+  let i4 ← i1 + i3
+  let i5 ← Array.index_usize a 2#usize
+  let i6 ← i5 * b2
+  let i7 ← i4 + i6
+  let i8 ← Array.index_usize a 3#usize
+  let i9 ← i8 * b3
+  let i10 ← i7 + i9
+  let i11 ← Array.index_usize a 4#usize
+  let i12 ← i11 * b4
+  i10 + i12
+
+/-- [verissl::poly1305::carry]:
+    Source: 'src/poly1305.rs', lines 43:0-51:1
+    Visibility: public -/
+def poly1305.carry
+  (d0 : Std.U64) (d1 : Std.U64) (d2 : Std.U64) (d3 : Std.U64) (d4 : Std.U64) :
+  Result (Array Std.U64 5#usize)
+  := do
+  let i ← d0 >>> 26#i32
+  let d11 ← d1 + i
+  let i1 ← d11 >>> 26#i32
+  let d21 ← d2 + i1
+  let i2 ← d21 >>> 26#i32
+  let d31 ← d3 + i2
+  let i3 ← d31 >>> 26#i32
+  let d41 ← d4 + i3
+  let i4 ← lift (d0 &&& poly1305.M26)
+  let i5 ← d41 >>> 26#i32
+  let i6 ← i5 * 5#u64
+  let h0 ← i4 + i6
+  let i7 ← lift (d11 &&& poly1305.M26)
+  let i8 ← h0 >>> 26#i32
+  let h1 ← i7 + i8
+  let i9 ← lift (h0 &&& poly1305.M26)
+  let i10 ← lift (d21 &&& poly1305.M26)
+  let i11 ← lift (d31 &&& poly1305.M26)
+  let i12 ← lift (d41 &&& poly1305.M26)
+  ok (Array.make 5#usize [ i9, h1, i10, i11, i12 ])
+
+/-- [verissl::poly1305::mul]:
+    Source: 'src/poly1305.rs', lines 55:0-67:1
+    Visibility: public -/
+def poly1305.mul
+  (h : Array Std.U64 5#usize) (r : Array Std.U64 5#usize) :
+  Result (Array Std.U64 5#usize)
+  := do
+  let i ← Array.index_usize r 1#usize
+  let s1 ← i * 5#u64
+  let i1 ← Array.index_usize r 2#usize
+  let s2 ← i1 * 5#u64
+  let i2 ← Array.index_usize r 3#usize
+  let s3 ← i2 * 5#u64
+  let i3 ← Array.index_usize r 4#usize
+  let s4 ← i3 * 5#u64
+  let i4 ← Array.index_usize r 0#usize
+  let i5 ← poly1305.dot5 h i4 s4 s3 s2 s1
+  let i6 ← poly1305.dot5 h i i4 s4 s3 s2
+  let i7 ← poly1305.dot5 h i1 i i4 s4 s3
+  let i8 ← poly1305.dot5 h i2 i1 i i4 s4
+  let i9 ← poly1305.dot5 h i3 i2 i1 i i4
+  poly1305.carry i5 i6 i7 i8 i9
+
+/-- [verissl::poly1305::carry_full]:
+    Source: 'src/poly1305.rs', lines 71:0-78:1
+    Visibility: public -/
+def poly1305.carry_full
+  (h : Array Std.U64 5#usize) : Result (Array Std.U64 5#usize) := do
+  let i ← Array.index_usize h 1#usize
+  let i1 ← Array.index_usize h 0#usize
+  let i2 ← i1 >>> 26#i32
+  let h1 ← i + i2
+  let i3 ← Array.index_usize h 2#usize
+  let i4 ← h1 >>> 26#i32
+  let h2 ← i3 + i4
+  let i5 ← Array.index_usize h 3#usize
+  let i6 ← h2 >>> 26#i32
+  let h3 ← i5 + i6
+  let i7 ← Array.index_usize h 4#usize
+  let i8 ← h3 >>> 26#i32
+  let h4 ← i7 + i8
+  let i9 ← lift (i1 &&& poly1305.M26)
+  let i10 ← h4 >>> 26#i32
+  let i11 ← i10 * 5#u64
+  let h0 ← i9 + i11
+  let i12 ← lift (h0 &&& poly1305.M26)
+  let i13 ← lift (h1 &&& poly1305.M26)
+  let i14 ← h0 >>> 26#i32
+  let i15 ← i13 + i14
+  let i16 ← lift (h2 &&& poly1305.M26)
+  let i17 ← lift (h3 &&& poly1305.M26)
+  let i18 ← lift (h4 &&& poly1305.M26)
+  ok (Array.make 5#usize [ i12, i15, i16, i17, i18 ])
+
+/-- [verissl::poly1305::add5]:
+    Source: 'src/poly1305.rs', lines 81:0-88:1
+    Visibility: public -/
+def poly1305.add5
+  (h : Array Std.U64 5#usize) : Result (Array Std.U64 5#usize) := do
+  let i ← Array.index_usize h 0#usize
+  let g0 ← i + 5#u64
+  let i1 ← Array.index_usize h 1#usize
+  let i2 ← g0 >>> 26#i32
+  let g1 ← i1 + i2
+  let i3 ← Array.index_usize h 2#usize
+  let i4 ← g1 >>> 26#i32
+  let g2 ← i3 + i4
+  let i5 ← Array.index_usize h 3#usize
+  let i6 ← g2 >>> 26#i32
+  let g3 ← i5 + i6
+  let i7 ← Array.index_usize h 4#usize
+  let i8 ← g3 >>> 26#i32
+  let g4 ← i7 + i8
+  let i9 ← lift (g0 &&& poly1305.M26)
+  let i10 ← lift (g1 &&& poly1305.M26)
+  let i11 ← lift (g2 &&& poly1305.M26)
+  let i12 ← lift (g3 &&& poly1305.M26)
+  ok (Array.make 5#usize [ i9, i10, i11, i12, g4 ])
+
+/-- [verissl::poly1305::select]:
+    Source: 'src/poly1305.rs', lines 91:0-99:1
+    Visibility: public -/
+def poly1305.select
+  (a : Array Std.U64 5#usize) (b : Array Std.U64 5#usize) (mask : Std.U64) :
+  Result (Array Std.U64 5#usize)
+  := do
+  let i ← Array.index_usize a 0#usize
+  let i1 ← lift (~~~ mask)
+  let i2 ← lift (i &&& i1)
+  let i3 ← Array.index_usize b 0#usize
+  let i4 ← lift (i3 &&& mask)
+  let i5 ← lift (i2 ||| i4)
+  let i6 ← Array.index_usize a 1#usize
+  let i7 ← lift (~~~ mask)
+  let i8 ← lift (i6 &&& i7)
+  let i9 ← Array.index_usize b 1#usize
+  let i10 ← lift (i9 &&& mask)
+  let i11 ← lift (i8 ||| i10)
+  let i12 ← Array.index_usize a 2#usize
+  let i13 ← lift (~~~ mask)
+  let i14 ← lift (i12 &&& i13)
+  let i15 ← Array.index_usize b 2#usize
+  let i16 ← lift (i15 &&& mask)
+  let i17 ← lift (i14 ||| i16)
+  let i18 ← Array.index_usize a 3#usize
+  let i19 ← lift (~~~ mask)
+  let i20 ← lift (i18 &&& i19)
+  let i21 ← Array.index_usize b 3#usize
+  let i22 ← lift (i21 &&& mask)
+  let i23 ← lift (i20 ||| i22)
+  let i24 ← Array.index_usize a 4#usize
+  let i25 ← lift (~~~ mask)
+  let i26 ← lift (i24 &&& i25)
+  let i27 ← Array.index_usize b 4#usize
+  let i28 ← lift (i27 &&& mask)
+  let i29 ← lift (i26 ||| i28)
+  ok (Array.make 5#usize [ i5, i11, i17, i23, i29 ])
+
+/-- [verissl::poly1305::finalize]:
+    Source: 'src/poly1305.rs', lines 103:0-108:1
+    Visibility: public -/
+def poly1305.finalize
+  (h : Array Std.U64 5#usize) : Result (Array Std.U64 5#usize) := do
+  let h1 ← poly1305.carry_full h
+  let g ← poly1305.add5 h1
+  let i ← Array.index_usize g 4#usize
+  let i1 ← i >>> 26#i32
+  let mask ← lift (core.num.U64.wrapping_sub 0#u64 i1)
+  let i2 ← Array.index_usize g 0#usize
+  let i3 ← Array.index_usize g 1#usize
+  let i4 ← Array.index_usize g 2#usize
+  let i5 ← Array.index_usize g 3#usize
+  let i6 ← lift (i &&& poly1305.M26)
+  poly1305.select h1 (Array.make 5#usize [ i2, i3, i4, i5, i6 ]) mask
+
+/-- [verissl::poly1305::tag]: loop 0:
+    Source: 'src/poly1305.rs', lines 120:4-123:5
+    Visibility: public -/
+@[rust_loop]
+def poly1305.tag_loop
+  (t : Std.U128) (out : Array Std.U8 16#usize) (i : Std.Usize) :
+  Result (Array Std.U8 16#usize)
+  := do
+  if i < 16#usize
+  then
+    let i1 ← 8#usize * i
+    let i2 ← t >>> i1
+    let i3 ← lift (UScalar.cast .U8 i2)
+    let a ← Array.update out i i3
+    let i4 ← i + 1#usize
+    poly1305.tag_loop t a i4
+  else ok out
+partial_fixpoint
+
+/-- [verissl::poly1305::tag]:
+    Source: 'src/poly1305.rs', lines 111:0-125:1
+    Visibility: public -/
+def poly1305.tag
+  (h : Array Std.U64 5#usize) (s : Std.U128) :
+  Result (Array Std.U8 16#usize)
+  := do
+  let i ← Array.index_usize h 0#usize
+  let i1 ← lift (UScalar.cast .U128 i)
+  let i2 ← Array.index_usize h 1#usize
+  let i3 ← lift (UScalar.cast .U128 i2)
+  let i4 ← i3 <<< 26#i32
+  let i5 ← lift (core.num.U128.wrapping_add i1 i4)
+  let i6 ← Array.index_usize h 2#usize
+  let i7 ← lift (UScalar.cast .U128 i6)
+  let i8 ← i7 <<< 52#i32
+  let i9 ← lift (core.num.U128.wrapping_add i5 i8)
+  let i10 ← Array.index_usize h 3#usize
+  let i11 ← lift (UScalar.cast .U128 i10)
+  let i12 ← i11 <<< 78#i32
+  let i13 ← lift (core.num.U128.wrapping_add i9 i12)
+  let i14 ← Array.index_usize h 4#usize
+  let i15 ← lift (UScalar.cast .U128 i14)
+  let i16 ← i15 <<< 104#i32
+  let acc ← lift (core.num.U128.wrapping_add i13 i16)
+  let t ← lift (core.num.U128.wrapping_add acc s)
+  let out := Array.repeat 16#usize 0#u8
+  poly1305.tag_loop t out 0#usize
+
+/-- [verissl::poly1305::block_limbs]:
+    Source: 'src/poly1305.rs', lines 129:0-137:1
+    Visibility: public -/
+def poly1305.block_limbs
+  (msg : Slice Std.U8) (off : Std.Usize) (len : Std.Usize) :
+  Result (Array Std.U64 5#usize)
+  := do
+  let n ← poly1305.load_le msg off len
+  if len = 16#usize
+  then
+    let m ← poly1305.limbs n
+    let i ← Array.index_usize m 0#usize
+    let i1 ← Array.index_usize m 1#usize
+    let i2 ← Array.index_usize m 2#usize
+    let i3 ← Array.index_usize m 3#usize
+    let i4 ← Array.index_usize m 4#usize
+    let i5 ← 1#u64 <<< 24#i32
+    let i6 ← i4 + i5
+    ok (Array.make 5#usize [ i, i1, i2, i3, i6 ])
+  else
+    let i ← 8#usize * len
+    let i1 ← 1#u128 <<< i
+    let i2 ← n + i1
+    poly1305.limbs i2
+
+/-- [verissl::poly1305::poly1305]: loop 0:
+    Source: 'src/poly1305.rs', lines 146:4-150:5
+    Visibility: public -/
+@[rust_loop]
+def poly1305.poly1305_loop
+  (msg : Slice Std.U8) (r : Array Std.U64 5#usize) (h : Array Std.U64 5#usize)
+  (off : Std.Usize) :
+  Result (Array Std.U64 5#usize)
+  := do
+  let i := Slice.len msg
+  if off < i
+  then
+    let i1 := Slice.len msg
+    let i2 ← i1 - off
+    let len ←
+      if i2 < 16#usize
+      then let i3 := Slice.len msg
+           i3 - off
+      else ok 16#usize
+    let a ← poly1305.block_limbs msg off len
+    let a1 ← poly1305.add h a
+    let h1 ← poly1305.mul a1 r
+    let off1 ← off + len
+    poly1305.poly1305_loop msg r h1 off1
+  else ok h
+partial_fixpoint
+
+/-- [verissl::poly1305::poly1305]:
+    Source: 'src/poly1305.rs', lines 141:0-152:1
+    Visibility: public -/
+def poly1305.poly1305
+  (key : Array Std.U8 32#usize) (msg : Slice Std.U8) :
+  Result (Array Std.U8 16#usize)
+  := do
+  let s ← lift (Array.to_slice key)
+  let i ← poly1305.load_le s 0#usize 16#usize
+  let i1 ← lift (i &&& 21267647620597763993911028882763415551#u128)
+  let r ← poly1305.limbs i1
+  let s1 ← lift (Array.to_slice key)
+  let s2 ← poly1305.load_le s1 16#usize 16#usize
+  let h := Array.repeat 5#usize 0#u64
+  let h1 ← poly1305.poly1305_loop msg r h 0#usize
+  let a ← poly1305.finalize h1
+  poly1305.tag a s2
+
 end verissl

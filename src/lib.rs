@@ -13,4 +13,5 @@ pub mod bytes;
 pub mod chacha20;
 pub mod hkdf;
 pub mod hmac;
+pub mod poly1305;
 pub mod sha256;
