@@ -25,3 +25,7 @@ code rather than the kernel, as `bv_decide` and `native_decide` produce) would c
 /-- info: 'verissl.chacha20_correct' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
 #print axioms verissl.chacha20_correct
+
+/-- info: 'verissl.poly1305_correct' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms verissl.poly1305_correct

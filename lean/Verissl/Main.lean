@@ -2,6 +2,7 @@ import Verissl.Proofs.Sha256
 import Verissl.Proofs.Hmac
 import Verissl.Proofs.Hkdf
 import Verissl.Proofs.Chacha20
+import Verissl.Proofs.Poly1305
 
 /-!
 # Main result
@@ -11,7 +12,7 @@ and never loops forever on any input whose length in bits fits in 64 bits (the l
 and its output is exactly the SHA-256 digest defined in `Verissl.Spec.Sha256`. The same holds for
 `verissl::hmac::hmac_sha256` against `Verissl.Spec.Hmac`, and for `verissl::hkdf::extract` and
 `verissl::hkdf::expand` against `Verissl.Spec.Hkdf`, and for `verissl::chacha20::encrypt` against
-`Verissl.Spec.Chacha20`.
+`Verissl.Spec.Chacha20`, and for `verissl::poly1305::poly1305` against `Verissl.Spec.Poly1305`.
 -/
 
 open Aeneas Aeneas.Std Result
@@ -74,5 +75,13 @@ theorem chacha20_correct (key : Array U8 32#usize) (counter : U32) (nonce : Arra
       out.val.map (·.bv) = Spec.Chacha20.encrypt (key.val.map (·.bv)) counter.bv
         (nonce.val.map (·.bv)) (msg.val.map (·.bv)) :=
   ok_of_spec (chacha20.encrypt.spec key counter nonce msg)
+
+/-- **Poly1305 is correct.** For every key and message (of any length), the Rust `poly1305`
+returns exactly `Spec.Poly1305.mac msg key`: the arithmetic modulo 2¹³⁰ − 5 in 26-bit limbs never
+overflows and always reduces to the spec's value. -/
+theorem poly1305_correct (key : Array U8 32#usize) (msg : Slice U8) :
+    ∃ out, poly1305.poly1305 key msg = ok out ∧
+      out.val.map (·.bv) = Spec.Poly1305.mac (msg.val.map (·.bv)) (key.val.map (·.bv)) :=
+  ok_of_spec (poly1305.poly1305.spec key msg)
 
 end verissl
