@@ -88,7 +88,7 @@ cd lean && lake exe cache get  # prebuilt Mathlib; Aeneas's prebuilt library is 
 cd .. && scripts/check.sh      # cargo test, re-extract (must match the commit), build all proofs
 ```
 
-The toolchain pins live in `scripts/toolchain.env` and `lean/lakefile.lean` and must move together. A clean proof build takes about 15 seconds once dependencies are cached.
+The toolchain pins live in `scripts/toolchain.env` and `lean/lakefile.lean` and must move together. `scripts/check.sh` takes about half a minute when the proofs are already built; rebuilding the proofs from scratch takes a few minutes.
 
 Changing the Rust breaks the proofs: turning `rotate_right(13)` into `rotate_right(12)` in `big_sigma0` makes the build fail at `big_sigma0.spec`, and hashing keys of exactly 64 bytes (`key.len() >= B` instead of `>`) makes it fail at `key_block.spec`. In ChaCha20, a rotation of 11 instead of 12 fails `quarter_round.spec`, and an off-by-one block counter fails the encryption proof. In Poly1305, folding 2¹³⁰ back in as 4 instead of 5 fails `mul.spec`. In the AEAD, swapping the two length fields of the Poly1305 input fails `mac_data.spec`. In X25519, a24 = 121666 instead of 121665 fails `ladder_step.spec`.
 
