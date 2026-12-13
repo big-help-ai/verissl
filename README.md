@@ -2,7 +2,7 @@
 
 A proof of concept for OpenSSL-style cryptography written in Rust and **proven correct in Lean 4**. The Rust source is translated to Lean by [Charon](https://github.com/AeneasVerif/charon) and [Aeneas](https://github.com/AeneasVerif/aeneas), and the translation is proven equal to a specification transcribed from the standard.
 
-Scope so far: **SHA-256** (FIPS 180-4), **HMAC-SHA256** (FIPS 198-1, RFC 2104) and **HKDF-SHA256** (RFC 5869), **ChaCha20** and **Poly1305** (RFC 8439), end to end. The goal is the proven core of one TLS 1.3 cipher suite: X25519, ChaCha20-Poly1305 and SHA-256/HKDF.
+Scope so far: **SHA-256** (FIPS 180-4), **HMAC-SHA256** (FIPS 198-1, RFC 2104) and **HKDF-SHA256** (RFC 5869), **ChaCha20**, **Poly1305** and the **ChaCha20-Poly1305 AEAD** (RFC 8439), end to end. The goal is the proven core of one TLS 1.3 cipher suite: X25519, ChaCha20-Poly1305 and SHA-256/HKDF.
 
 ## What is proven
 
@@ -34,11 +34,13 @@ The same for `verissl::hmac::hmac_sha256` against `Spec.Hmac.hmac`, for any key 
 
 `poly1305_correct` does the same for `verissl::poly1305::poly1305` against `Spec.Poly1305.mac`, for every key and message length, with no conditions. This is the first proof about arithmetic modulo a prime: the Rust keeps the accumulator in five 26-bit limbs (the "donna" layout) and the proof shows that the limb products never overflow 64 bits, that folding 2¹³⁰ back in as 5 is exact modulo 2¹³⁰ − 5, and that the final constant-time selection of h or h − p gives h mod p.
 
+`aead_seal_correct` and `aead_open_correct` do the same for the ChaCha20-Poly1305 AEAD (`verissl::aead::seal` and `open`) against `Spec.Aead`: the one-time Poly1305 key from block 0, encryption from block 1, the padded Poly1305 input with both lengths, and decryption that returns the plaintext exactly when the recomputed tag matches (compared without branching on the tag bytes). The one condition is that the additional data and message together leave room for the Poly1305 input in a `Vec`.
+
 The build checks that every theorem uses only Lean's three standard axioms (`propext`, `Classical.choice`, `Quot.sound`): no `sorry`, and no proof checked by compiled code instead of the kernel (`bv_decide`, `native_decide`). See `lean/Verissl/Audit.lean`.
 
 ## What you have to trust
 
-- **The specs** in `lean/Verissl/Spec/`: `Sha256.lean` (84 lines), `Hmac.lean` (32), `Hkdf.lean` (31), `Chacha20.lean` (65), `Poly1305.lean` (44) and `Bytes.lean`. They are written to be read side by side with FIPS 180-4, FIPS 198-1, RFC 5869 and RFC 8439 and are independent of the Rust code. `lean/Verissl/SpecTests/` checks them against the FIPS/NIST, RFC 4231, RFC 5869 and RFC 8439 test vectors, the 55/56/64-byte padding boundaries and a 64-byte HMAC key, so a typo in a spec would show up there.
+- **The specs** in `lean/Verissl/Spec/`: `Sha256.lean` (84 lines), `Hmac.lean` (32), `Hkdf.lean` (31), `Chacha20.lean` (65), `Poly1305.lean` (39), `Aead.lean` (45) and `Bytes.lean`. They are written to be read side by side with FIPS 180-4, FIPS 198-1, RFC 5869 and RFC 8439 and are independent of the Rust code. `lean/Verissl/SpecTests/` checks them against the FIPS/NIST, RFC 4231, RFC 5869 and RFC 8439 test vectors, the 55/56/64-byte padding boundaries and a 64-byte HMAC key, so a typo in a spec would show up there.
 - **Charon and Aeneas**: that the generated `lean/Verissl/Extracted/Funs.lean` means what the Rust means, including Aeneas's Lean models of `u32` arithmetic, rotations, casts, arrays, slices and `Vec`.
 - **rustc**, which compiles the same source to machine code.
 - **The Lean kernel.**
@@ -47,12 +49,13 @@ The build checks that every theorem uses only Lean's three standard axioms (`pro
 
 | Path | What it is |
 | --- | --- |
-| `src/sha256.rs`, `src/hmac.rs`, `src/hkdf.rs`, `src/chacha20.rs`, `src/poly1305.rs`, `src/bytes.rs` | The Rust implementation, written for Aeneas: `while` loops, fixed-size arrays, wrapping arithmetic |
+| `src/sha256.rs`, `src/hmac.rs`, `src/hkdf.rs`, `src/chacha20.rs`, `src/poly1305.rs`, `src/aead.rs`, `src/bytes.rs` | The Rust implementation, written for Aeneas: `while` loops, fixed-size arrays, wrapping arithmetic |
 | `tests/vectors.rs` | SHA-256: FIPS test vectors, and the padding boundaries checked against `shasum` |
 | `tests/hmac_vectors.rs` | HMAC-SHA256: RFC 4231 vectors, and key lengths 0/63/64/65 checked against `openssl` |
 | `tests/hkdf_vectors.rs` | HKDF-SHA256: RFC 5869 vectors, and output lengths up to the maximum checked against `openssl kdf` |
 | `tests/chacha20_vectors.rs` | ChaCha20: RFC 8439 vectors, and message lengths around block boundaries checked against `openssl enc -chacha20` |
 | `tests/poly1305_vectors.rs` | Poly1305: the RFC 8439 vector, and keys and messages around block boundaries checked against `openssl mac Poly1305` |
+| `tests/aead_vectors.rs` | ChaCha20-Poly1305: the RFC 8439 vector, round trips around the padding, and rejection of changed tags and ciphertexts |
 | `lean/Verissl/Extracted/` | Lean generated from the Rust by `scripts/extract.sh` (committed, never edited by hand) |
 | `lean/Verissl/Spec/` | The specification |
 | `lean/Verissl/SpecTests/` | Test vectors run against the specification at build time |
@@ -65,6 +68,7 @@ The build checks that every theorem uses only Lean's three standard axioms (`pro
 | `lean/Verissl/Proofs/Chacha20.lean` | ChaCha20 encryption: the byte-at-a-time Rust loop against the spec's block-at-a-time definition |
 | `lean/Verissl/Proofs/Poly1305Arith.lean` | Poly1305 limb arithmetic: multiplication modulo p, carries, the final reduction |
 | `lean/Verissl/Proofs/Poly1305.lean` | Poly1305: loading little-endian numbers, the block loop, the tag |
+| `lean/Verissl/Proofs/Aead.lean` | ChaCha20-Poly1305: the one-time key, the padded Poly1305 input, the tag comparison, seal and open |
 | `lean/Verissl/Main.lean` | The headline theorems |
 | `lean/Verissl/Audit.lean` | Fails the build if a theorem picks up `sorry` or extra axioms |
 
@@ -80,8 +84,8 @@ cd .. && scripts/check.sh      # cargo test, re-extract (must match the commit),
 
 The toolchain pins live in `scripts/toolchain.env` and `lean/lakefile.lean` and must move together. A clean proof build takes about 15 seconds once dependencies are cached.
 
-Changing the Rust breaks the proofs: turning `rotate_right(13)` into `rotate_right(12)` in `big_sigma0` makes the build fail at `big_sigma0.spec`, and hashing keys of exactly 64 bytes (`key.len() >= B` instead of `>`) makes it fail at `key_block.spec`. In ChaCha20, a rotation of 11 instead of 12 fails `quarter_round.spec`, and an off-by-one block counter fails the encryption proof. In Poly1305, folding 2¹³⁰ back in as 4 instead of 5 fails `mul.spec`.
+Changing the Rust breaks the proofs: turning `rotate_right(13)` into `rotate_right(12)` in `big_sigma0` makes the build fail at `big_sigma0.spec`, and hashing keys of exactly 64 bytes (`key.len() >= B` instead of `>`) makes it fail at `key_block.spec`. In ChaCha20, a rotation of 11 instead of 12 fails `quarter_round.spec`, and an off-by-one block counter fails the encryption proof. In Poly1305, folding 2¹³⁰ back in as 4 instead of 5 fails `mul.spec`. In the AEAD, swapping the two length fields of the Poly1305 input fails `mac_data.spec`.
 
 ## Not done
 
-Streaming (update/finish) APIs, the ChaCha20-Poly1305 AEAD, X25519, AES, elliptic curves, TLS, an OpenSSL-compatible API, and any claim about side channels (constant-time execution is not proven).
+Streaming (update/finish) APIs, X25519, AES, elliptic curves, TLS, an OpenSSL-compatible API, and any claim about side channels (constant-time execution is not proven).

@@ -3,6 +3,7 @@ import Verissl.Proofs.Hmac
 import Verissl.Proofs.Hkdf
 import Verissl.Proofs.Chacha20
 import Verissl.Proofs.Poly1305
+import Verissl.Proofs.Aead
 
 /-!
 # Main result
@@ -12,7 +13,8 @@ and never loops forever on any input whose length in bits fits in 64 bits (the l
 and its output is exactly the SHA-256 digest defined in `Verissl.Spec.Sha256`. The same holds for
 `verissl::hmac::hmac_sha256` against `Verissl.Spec.Hmac`, and for `verissl::hkdf::extract` and
 `verissl::hkdf::expand` against `Verissl.Spec.Hkdf`, and for `verissl::chacha20::encrypt` against
-`Verissl.Spec.Chacha20`, and for `verissl::poly1305::poly1305` against `Verissl.Spec.Poly1305`.
+`Verissl.Spec.Chacha20`, for `verissl::poly1305::poly1305` against `Verissl.Spec.Poly1305`, and for the ChaCha20-Poly1305 AEAD
+(`verissl::aead::seal` and `verissl::aead::open`) against `Verissl.Spec.Aead`.
 -/
 
 open Aeneas Aeneas.Std Result
@@ -83,5 +85,25 @@ theorem poly1305_correct (key : Array U8 32#usize) (msg : Slice U8) :
     ∃ out, poly1305.poly1305 key msg = ok out ∧
       out.val.map (·.bv) = Spec.Poly1305.mac (msg.val.map (·.bv)) (key.val.map (·.bv)) :=
   ok_of_spec (poly1305.poly1305.spec key msg)
+
+/-- **ChaCha20-Poly1305 encryption is correct.** For every key, nonce, additional data and
+plaintext whose total length leaves room for the Poly1305 input in a `Vec`, `seal` returns exactly
+the ciphertext and tag of `Spec.Aead.aeadEncrypt`. -/
+theorem aead_seal_correct (key : Array U8 32#usize) (nonce : Array U8 12#usize) (aad pt : Slice U8)
+    (h : aad.length + pt.length + 46 ≤ Usize.max) :
+    ∃ ct tag, aead.seal key nonce aad pt = ok (ct, tag) ∧
+      (ct.val.map (·.bv), tag.val.map (·.bv)) = Spec.Aead.aeadEncrypt (key.val.map (·.bv))
+        (nonce.val.map (·.bv)) (aad.val.map (·.bv)) (pt.val.map (·.bv)) := by
+  obtain ⟨⟨ct, tag⟩, he, hp⟩ := ok_of_spec (aead.«seal».spec key nonce aad pt h)
+  exact ⟨ct, tag, he, hp⟩
+
+/-- **ChaCha20-Poly1305 decryption is correct.** `open` returns the plaintext exactly when
+`Spec.Aead.aeadDecrypt` does (the recomputed tag matches), and nothing otherwise. -/
+theorem aead_open_correct (key : Array U8 32#usize) (nonce : Array U8 12#usize) (aad ct : Slice U8)
+    (tag : Array U8 16#usize) (h : aad.length + ct.length + 46 ≤ Usize.max) :
+    ∃ out, aead.open key nonce aad ct tag = ok out ∧
+      out.map (·.val.map (·.bv)) = Spec.Aead.aeadDecrypt (key.val.map (·.bv)) (nonce.val.map (·.bv))
+        (aad.val.map (·.bv)) (ct.val.map (·.bv)) (tag.val.map (·.bv)) :=
+  ok_of_spec (aead.«open».spec key nonce aad ct tag h)
 
 end verissl

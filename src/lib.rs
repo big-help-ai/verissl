@@ -9,6 +9,7 @@
 
 extern crate alloc;
 
+pub mod aead;
 pub mod bytes;
 pub mod chacha20;
 pub mod hkdf;

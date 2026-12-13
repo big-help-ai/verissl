@@ -4,11 +4,13 @@ import Verissl.Spec.Hmac
 import Verissl.Spec.Hkdf
 import Verissl.Spec.Chacha20
 import Verissl.Spec.Poly1305
+import Verissl.Spec.Aead
 import Verissl.SpecTests.Sha256
 import Verissl.SpecTests.Hmac
 import Verissl.SpecTests.Hkdf
 import Verissl.SpecTests.Chacha20
 import Verissl.SpecTests.Poly1305
+import Verissl.SpecTests.Aead
 import Verissl.Proofs.Sha256
 import Verissl.Proofs.Bytes
 import Verissl.Proofs.Hmac
@@ -17,5 +19,6 @@ import Verissl.Proofs.Chacha20Block
 import Verissl.Proofs.Chacha20
 import Verissl.Proofs.Poly1305Arith
 import Verissl.Proofs.Poly1305
+import Verissl.Proofs.Aead
 import Verissl.Main
 import Verissl.Audit

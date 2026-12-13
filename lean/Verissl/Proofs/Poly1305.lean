@@ -187,11 +187,16 @@ theorem tag_loop.spec (t : U128) (out : Array U8 16#usize) (i : Usize) (hi : i.v
 termination_by 16 - i.val
 decreasing_by scalar_decr_tac
 
-theorem byte_of_mod (N k : Nat) (hk : k < 16) :
-    N % 2 ^ 128 / 2 ^ (8 * k) % 256 = N / 2 ^ (8 * k) % 256 := by
-  have h : 2 ^ 128 = 2 ^ (8 * k) * 2 ^ (128 - 8 * k) := by rw [← pow_add]; congr 1; omega
+/-- Byte `k` of a number only depends on the number modulo 2ʷ when the byte lies below bit `w`. -/
+theorem byte_of_mod_pow (N w k : Nat) (hk : 8 * k + 8 ≤ w) :
+    N % 2 ^ w / 2 ^ (8 * k) % 256 = N / 2 ^ (8 * k) % 256 := by
+  have h : 2 ^ w = 2 ^ (8 * k) * 2 ^ (w - 8 * k) := by rw [← pow_add]; congr 1; omega
   rw [h, Nat.mod_mul_right_div_self, Nat.mod_mod_of_dvd]
-  exact ⟨2 ^ (120 - 8 * k), by rw [show (256 : Nat) = 2 ^ 8 by rfl, ← pow_add]; congr 1; omega⟩
+  exact ⟨2 ^ (w - 8 * k - 8), by rw [show (256 : Nat) = 2 ^ 8 by rfl, ← pow_add]; congr 1; omega⟩
+
+theorem byte_of_mod (N k : Nat) (hk : k < 16) :
+    N % 2 ^ 128 / 2 ^ (8 * k) % 256 = N / 2 ^ (8 * k) % 256 :=
+  byte_of_mod_pow N 128 k (by omega)
 
 theorem u128_size : U128.size = 2 ^ 128 := by rw [U128.size, U128.numBits]; simp [UScalarTy.numBits]
 
