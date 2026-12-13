@@ -4,6 +4,7 @@ import Verissl.Proofs.Hkdf
 import Verissl.Proofs.Chacha20
 import Verissl.Proofs.Poly1305
 import Verissl.Proofs.Aead
+import Verissl.Proofs.X25519
 
 /-!
 # Main result
@@ -14,7 +15,8 @@ and its output is exactly the SHA-256 digest defined in `Verissl.Spec.Sha256`. T
 `verissl::hmac::hmac_sha256` against `Verissl.Spec.Hmac`, and for `verissl::hkdf::extract` and
 `verissl::hkdf::expand` against `Verissl.Spec.Hkdf`, and for `verissl::chacha20::encrypt` against
 `Verissl.Spec.Chacha20`, for `verissl::poly1305::poly1305` against `Verissl.Spec.Poly1305`, and for the ChaCha20-Poly1305 AEAD
-(`verissl::aead::seal` and `verissl::aead::open`) against `Verissl.Spec.Aead`.
+(`verissl::aead::seal` and `verissl::aead::open`) against `Verissl.Spec.Aead`, and for
+`verissl::x25519::x25519` against `Verissl.Spec.X25519`.
 -/
 
 open Aeneas Aeneas.Std Result
@@ -105,5 +107,13 @@ theorem aead_open_correct (key : Array U8 32#usize) (nonce : Array U8 12#usize) 
       out.map (·.val.map (·.bv)) = Spec.Aead.aeadDecrypt (key.val.map (·.bv)) (nonce.val.map (·.bv))
         (aad.val.map (·.bv)) (ct.val.map (·.bv)) (tag.val.map (·.bv)) :=
   ok_of_spec (aead.«open».spec key nonce aad ct tag h)
+
+/-- **X25519 is correct.** For every 32-byte scalar and u-coordinate, the Rust `x25519` returns
+exactly `Spec.X25519.x25519 k u` (RFC 7748): the clamped scalar, the Montgomery ladder over its
+bits with constant-time swaps, inversion by exponentiation, and the canonical encoding. -/
+theorem x25519_correct (k u : Array U8 32#usize) :
+    ∃ out, x25519.x25519 k u = ok out ∧
+      out.val.map (·.bv) = Spec.X25519.x25519 (k.val.map (·.bv)) (u.val.map (·.bv)) :=
+  ok_of_spec (x25519.x25519.spec k u)
 
 end verissl

@@ -37,3 +37,7 @@ code rather than the kernel, as `bv_decide` and `native_decide` produce) would c
 /-- info: 'verissl.aead_open_correct' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
 #print axioms verissl.aead_open_correct
+
+/-- info: 'verissl.x25519_correct' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms verissl.x25519_correct
