@@ -1,6 +1,9 @@
 import Verissl.Extracted.Funs
 import Verissl.Spec.Sha256
+import Verissl.Spec.Hmac
 import Verissl.SpecTests.Sha256
+import Verissl.SpecTests.Hmac
 import Verissl.Proofs.Sha256
+import Verissl.Proofs.Hmac
 import Verissl.Main
 import Verissl.Audit

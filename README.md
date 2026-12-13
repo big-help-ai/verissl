@@ -2,7 +2,7 @@
 
 A proof of concept for OpenSSL-style cryptography written in Rust and **proven correct in Lean 4**. The Rust source is translated to Lean by [Charon](https://github.com/AeneasVerif/charon) and [Aeneas](https://github.com/AeneasVerif/aeneas), and the translation is proven equal to a specification transcribed from the standard.
 
-Scope so far: **SHA-256** (FIPS 180-4), end to end.
+Scope so far: **SHA-256** (FIPS 180-4) and **HMAC-SHA256** (FIPS 198-1, RFC 2104), end to end.
 
 ## What is proven
 
@@ -19,12 +19,21 @@ For every message whose length in bits fits in 64 bits (FIPS 180-4's own limit),
 - returns, with no panic (no overflow, no out-of-bounds index) and no infinite loop, and
 - returns exactly the digest that `Spec.Sha256.hash` defines.
 
-The build checks that this theorem uses only Lean's three standard axioms (`propext`, `Classical.choice`, `Quot.sound`): no `sorry`, and no proof checked by compiled code instead of the kernel (`bv_decide`, `native_decide`). See `lean/Verissl/Audit.lean`.
+```lean
+theorem hmac_sha256_correct (key msg : Slice U8) (hkey : 8 * key.length < 2 ^ 64)
+    (hmsg : 8 * (msg.length + 64) < 2 ^ 64) (hvec : msg.length + 64 ≤ Usize.max) :
+    ∃ out, hmac.hmac_sha256 key msg = ok out ∧
+      out.val.map (·.bv) = Spec.Hmac.hmac (key.val.map (·.bv)) (msg.val.map (·.bv))
+```
+
+The same for `verissl::hmac::hmac_sha256` against `Spec.Hmac.hmac`, for any key length (keys longer than 64 bytes are hashed first). The proof reuses the SHA-256 theorem for both hash calls, so it only has to show that the Rust builds the right key block and the right hash inputs. The conditions keep both SHA-256 inputs under FIPS 180-4's length limit, and keep the inner input (message plus 64 bytes) within `usize::MAX`, since Aeneas's model of `Vec::push` fails beyond that.
+
+The build checks that both theorems use only Lean's three standard axioms (`propext`, `Classical.choice`, `Quot.sound`): no `sorry`, and no proof checked by compiled code instead of the kernel (`bv_decide`, `native_decide`). See `lean/Verissl/Audit.lean`.
 
 ## What you have to trust
 
-- **The spec**, `lean/Verissl/Spec/Sha256.lean` (84 lines) and `lean/Verissl/Spec/Bytes.lean`. It is written to be read side by side with FIPS 180-4 and is independent of the Rust code. `lean/Verissl/SpecTests/Sha256.lean` checks it against the FIPS/NIST test vectors and the 55/56/64-byte padding boundaries, so a typo in the spec would show up there.
-- **Charon and Aeneas**: that the generated `lean/Verissl/Extracted/Funs.lean` means what the Rust means, including Aeneas's Lean models of `u32` arithmetic, rotations, casts, arrays and slices.
+- **The specs**, `lean/Verissl/Spec/Sha256.lean` (84 lines), `lean/Verissl/Spec/Hmac.lean` (32 lines) and `lean/Verissl/Spec/Bytes.lean`. They are written to be read side by side with FIPS 180-4 and FIPS 198-1 and are independent of the Rust code. `lean/Verissl/SpecTests/` checks them against the FIPS/NIST and RFC 4231 test vectors, the 55/56/64-byte padding boundaries and a 64-byte HMAC key, so a typo in a spec would show up there.
+- **Charon and Aeneas**: that the generated `lean/Verissl/Extracted/Funs.lean` means what the Rust means, including Aeneas's Lean models of `u32` arithmetic, rotations, casts, arrays, slices and `Vec`.
 - **rustc**, which compiles the same source to machine code.
 - **The Lean kernel.**
 
@@ -32,15 +41,17 @@ The build checks that this theorem uses only Lean's three standard axioms (`prop
 
 | Path | What it is |
 | --- | --- |
-| `src/sha256.rs` | The Rust implementation, written for Aeneas: `while` loops, fixed-size arrays, wrapping arithmetic |
-| `tests/vectors.rs` | FIPS test vectors, and the padding boundaries checked against `shasum` |
+| `src/sha256.rs`, `src/hmac.rs` | The Rust implementation, written for Aeneas: `while` loops, fixed-size arrays, wrapping arithmetic |
+| `tests/vectors.rs` | SHA-256: FIPS test vectors, and the padding boundaries checked against `shasum` |
+| `tests/hmac_vectors.rs` | HMAC-SHA256: RFC 4231 vectors, and key lengths 0/63/64/65 checked against `openssl` |
 | `lean/Verissl/Extracted/` | Lean generated from the Rust by `scripts/extract.sh` (committed, never edited by hand) |
 | `lean/Verissl/Spec/` | The specification |
 | `lean/Verissl/SpecTests/` | Test vectors run against the specification at build time |
 | `lean/Verissl/Proofs/Sha256Core.lean` | One block: Σ/σ/Ch/Maj, word reads, the round, the message schedule, `compress` |
 | `lean/Verissl/Proofs/Sha256.lean` | Whole messages: block loading, the absorb loop, padding, digest output |
-| `lean/Verissl/Main.lean` | The headline theorem |
-| `lean/Verissl/Audit.lean` | Fails the build if the theorem picks up `sorry` or extra axioms |
+| `lean/Verissl/Proofs/Hmac.lean` | HMAC: the key block K₀, the (K₀ ⊕ pad) ‖ text inputs, the two hash calls |
+| `lean/Verissl/Main.lean` | The headline theorems |
+| `lean/Verissl/Audit.lean` | Fails the build if a theorem picks up `sorry` or extra axioms |
 
 ## Running it
 
@@ -54,8 +65,8 @@ cd .. && scripts/check.sh      # cargo test, re-extract (must match the commit),
 
 The toolchain pins live in `scripts/toolchain.env` and `lean/lakefile.lean` and must move together. A clean proof build takes about 15 seconds once dependencies are cached.
 
-Changing the Rust breaks the proofs: turning `rotate_right(13)` into `rotate_right(12)` in `big_sigma0` makes the build fail at `big_sigma0.spec`.
+Changing the Rust breaks the proofs: turning `rotate_right(13)` into `rotate_right(12)` in `big_sigma0` makes the build fail at `big_sigma0.spec`, and hashing keys of exactly 64 bytes (`key.len() >= B` instead of `>`) makes it fail at `key_block.spec`.
 
 ## Not done
 
-HMAC, ChaCha20, AES, elliptic curves, TLS, an OpenSSL-compatible API, and any claim about side channels (constant-time execution is not proven).
+Streaming (update/finish) APIs, ChaCha20, Poly1305, AES, elliptic curves, TLS, an OpenSSL-compatible API, and any claim about side channels (constant-time execution is not proven).

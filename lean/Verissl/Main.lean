@@ -1,11 +1,13 @@
 import Verissl.Proofs.Sha256
+import Verissl.Proofs.Hmac
 
 /-!
 # Main result
 
 The Rust function `verissl::sha256::sha256`, as translated to Lean by Charon and Aeneas, never panics
 and never loops forever on any input whose length in bits fits in 64 bits (the limit FIPS 180-4 sets),
-and its output is exactly the SHA-256 digest defined in `Verissl.Spec.Sha256`.
+and its output is exactly the SHA-256 digest defined in `Verissl.Spec.Sha256`. The same holds for
+`verissl::hmac::hmac_sha256` against `Verissl.Spec.Hmac`.
 -/
 
 open Aeneas Aeneas.Std Result
@@ -30,5 +32,15 @@ theorem sha256_correct (msg : Slice U8) (h : 8 * msg.length < 2 ^ 64) :
     ∃ out, sha256.sha256 msg = ok out ∧
       out.val.map (·.bv) = Spec.Sha256.hash (msg.val.map (·.bv)) :=
   ok_of_spec (sha256.sha256_spec msg h)
+
+/-- **HMAC-SHA256 is correct.** For every key and message, the Rust `hmac_sha256` returns
+successfully with exactly `Spec.Hmac.hmac key msg`, provided both SHA-256 inputs stay within
+the FIPS 180-4 length limit (the key, and the message plus one 64-byte block) and the inner input
+(the message plus 64 bytes) fits in a `Vec` (at most `usize::MAX` bytes). -/
+theorem hmac_sha256_correct (key msg : Slice U8) (hkey : 8 * key.length < 2 ^ 64)
+    (hmsg : 8 * (msg.length + 64) < 2 ^ 64) (hvec : msg.length + 64 ≤ Usize.max) :
+    ∃ out, hmac.hmac_sha256 key msg = ok out ∧
+      out.val.map (·.bv) = Spec.Hmac.hmac (key.val.map (·.bv)) (msg.val.map (·.bv)) :=
+  ok_of_spec (hmac.hmac_sha256_spec key msg hkey hmsg hvec)
 
 end verissl

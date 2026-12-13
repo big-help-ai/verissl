@@ -9,4 +9,5 @@
 
 extern crate alloc;
 
+pub mod hmac;
 pub mod sha256;

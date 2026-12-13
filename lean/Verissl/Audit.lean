@@ -1,7 +1,7 @@
 import Verissl.Main
 
 /-!
-Fails the build unless the main theorem rests only on Lean's three standard axioms. `sorryAx`
+Fails the build unless the main theorems rest only on Lean's three standard axioms. `sorryAx`
 (an unfinished proof) or a `_native` / `Lean.ofReduceBool` axiom (a proof checked by compiled
 code rather than the kernel, as `bv_decide` and `native_decide` produce) would change this output.
 -/
@@ -9,3 +9,7 @@ code rather than the kernel, as `bv_decide` and `native_decide` produce) would c
 /-- info: 'verissl.sha256_correct' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
 #print axioms verissl.sha256_correct
+
+/-- info: 'verissl.hmac_sha256_correct' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms verissl.hmac_sha256_correct
