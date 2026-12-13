@@ -21,12 +21,14 @@ theorem getElem!_append' {α} [Inhabited α] (A B : List α) (j : Nat) :
 
 @[simp] theorem wordToBE_length (w : Word) : (wordToBE w).length = 4 := rfl
 
-theorem flatMap_wordToBE_getElem! (ws : List Word) (i b : Nat) (hi : i < ws.length) (hb : b < 4) :
-    (ws.flatMap wordToBE)[4 * i + b]! = (wordToBE ws[i]!)[b]! := by
+/-- Byte `4i + b` of words serialized four bytes each (big- or little-endian). -/
+theorem flatMap4_getElem! (f : Word → List Spec.Byte) (hf : ∀ w, (f w).length = 4)
+    (ws : List Word) (i b : Nat) (hi : i < ws.length) (hb : b < 4) :
+    (ws.flatMap f)[4 * i + b]! = (f ws[i]!)[b]! := by
   induction ws generalizing i with
   | nil => simp at hi
   | cons w ws ih =>
-    simp only [List.flatMap_cons, getElem!_append', wordToBE_length]
+    simp only [List.flatMap_cons, getElem!_append', hf]
     cases i with
     | zero => simp [hb]
     | succ i =>
@@ -34,6 +36,9 @@ theorem flatMap_wordToBE_getElem! (ws : List Word) (i b : Nat) (hi : i < ws.leng
         show 4 * (i + 1) + b - 4 = 4 * i + b by omega, ih i (by simp at hi; omega)]
       simp
 
+theorem flatMap_wordToBE_getElem! (ws : List Word) (i b : Nat) (hi : i < ws.length) (hb : b < 4) :
+    (ws.flatMap wordToBE)[4 * i + b]! = (wordToBE ws[i]!)[b]! :=
+  flatMap4_getElem! wordToBE wordToBE_length ws i b hi hb
 
 theorem byte_of_shr (x : BitVec 32) :
     (x >>> 24).setWidth 8 = x.extractLsb' 24 8 ∧ (x >>> 16).setWidth 8 = x.extractLsb' 16 8 ∧
@@ -74,10 +79,14 @@ termination_by 8 - i.val
 decreasing_by scalar_decr_tac
 
 
-@[simp] theorem flatMap_wordToBE_length (l : List Word) : (l.flatMap wordToBE).length = 4 * l.length := by
+theorem flatMap4_length (f : Word → List Spec.Byte) (hf : ∀ w, (f w).length = 4) (l : List Word) :
+    (l.flatMap f).length = 4 * l.length := by
   induction l with
   | nil => rfl
-  | cons w l ih => simp [List.flatMap_cons, ih]; ring
+  | cons w l ih => simp [List.flatMap_cons, ih, hf]; ring
+
+@[simp] theorem flatMap_wordToBE_length (l : List Word) : (l.flatMap wordToBE).length = 4 * l.length :=
+  flatMap4_length wordToBE wordToBE_length l
 
 @[step] theorem digest_bytes.spec (state : Array U32 8#usize) :
     digest_bytes state ⦃ r => bytes r = digestSpec state ⦄ := by

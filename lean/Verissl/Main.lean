@@ -1,6 +1,7 @@
 import Verissl.Proofs.Sha256
 import Verissl.Proofs.Hmac
 import Verissl.Proofs.Hkdf
+import Verissl.Proofs.Chacha20
 
 /-!
 # Main result
@@ -9,7 +10,8 @@ The Rust function `verissl::sha256::sha256`, as translated to Lean by Charon and
 and never loops forever on any input whose length in bits fits in 64 bits (the limit FIPS 180-4 sets),
 and its output is exactly the SHA-256 digest defined in `Verissl.Spec.Sha256`. The same holds for
 `verissl::hmac::hmac_sha256` against `Verissl.Spec.Hmac`, and for `verissl::hkdf::extract` and
-`verissl::hkdf::expand` against `Verissl.Spec.Hkdf`.
+`verissl::hkdf::expand` against `Verissl.Spec.Hkdf`, and for `verissl::chacha20::encrypt` against
+`Verissl.Spec.Chacha20`.
 -/
 
 open Aeneas Aeneas.Std Result
@@ -62,5 +64,15 @@ theorem hkdf_expand_correct (prk info : Slice U8) (len : Usize) (hlen : len.val 
     ∃ out, hkdf.expand prk info len = ok out ∧
       out.val.map (·.bv) = Spec.Hkdf.expand (prk.val.map (·.bv)) (info.val.map (·.bv)) len.val :=
   ok_of_spec (hkdf.expand_spec prk info len hlen hprk hinfo hvec)
+
+/-- **ChaCha20 is correct.** For every key, nonce, initial block counter and message (of any
+length), the Rust `encrypt` returns exactly `Spec.Chacha20.encrypt`. Decryption is the same
+function. -/
+theorem chacha20_correct (key : Array U8 32#usize) (counter : U32) (nonce : Array U8 12#usize)
+    (msg : Slice U8) :
+    ∃ out, chacha20.encrypt key counter nonce msg = ok out ∧
+      out.val.map (·.bv) = Spec.Chacha20.encrypt (key.val.map (·.bv)) counter.bv
+        (nonce.val.map (·.bv)) (msg.val.map (·.bv)) :=
+  ok_of_spec (chacha20.encrypt.spec key counter nonce msg)
 
 end verissl

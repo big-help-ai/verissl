@@ -9,11 +9,20 @@ Specs for `src/bytes.rs`: appending a slice, or a prefix of one, to a `Vec<u8>`.
 
 namespace verissl.bytes
 
+/-- A byte vector as the specs see it. -/
+abbrev vbytes (v : alloc.vec.Vec U8) : List (BitVec 8) := v.val.map (·.bv)
+
 theorem take_succ {α} [Inhabited α] (l : List α) (i : Nat) (h : i < l.length) :
     l.take (i + 1) = l.take i ++ [l[i]!] := by
   rw [List.take_add_one, List.getElem?_eq_getElem h, List.getElem!_eq_getElem?_getD,
     List.getElem?_eq_getElem h]
   rfl
+
+/-- A `usize` cast to a narrower unsigned type keeps its value modulo 2ⁿ. -/
+theorem cast_usize_bv (tgt : UScalarTy) (i : Usize) :
+    (UScalar.cast tgt i).bv = BitVec.ofNat tgt.numBits i.val := by
+  apply BitVec.eq_of_toNat_eq
+  simp [UScalar.cast_bv_eq]
 
 theorem append_prefix_loop.spec (v : alloc.vec.Vec U8) (s : Slice U8) (n j : Usize)
     (pre : List U8) (hn : n.val ≤ s.length) (hpre : pre.length + n.val ≤ Usize.max)

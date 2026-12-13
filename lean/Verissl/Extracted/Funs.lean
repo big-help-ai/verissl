@@ -59,6 +59,225 @@ def bytes.append
   let i := Slice.len s
   bytes.append_prefix v s i
 
+/-- [verissl::chacha20::quarter_round]:
+    Source: 'src/chacha20.rs', lines 6:0-16:1
+    Visibility: public -/
+def chacha20.quarter_round
+  (a : Std.U32) (b : Std.U32) (c : Std.U32) (d : Std.U32) :
+  Result (Std.U32 × Std.U32 × Std.U32 × Std.U32)
+  := do
+  let a1 ← lift (core.num.U32.wrapping_add a b)
+  let i ← lift (d ^^^ a1)
+  let d1 ← lift (core.num.U32.rotate_left i 16#u32)
+  let c1 ← lift (core.num.U32.wrapping_add c d1)
+  let i1 ← lift (b ^^^ c1)
+  let b1 ← lift (core.num.U32.rotate_left i1 12#u32)
+  let a2 ← lift (core.num.U32.wrapping_add a1 b1)
+  let i2 ← lift (d1 ^^^ a2)
+  let d2 ← lift (core.num.U32.rotate_left i2 8#u32)
+  let c2 ← lift (core.num.U32.wrapping_add c1 d2)
+  let i3 ← lift (b1 ^^^ c2)
+  let b2 ← lift (core.num.U32.rotate_left i3 7#u32)
+  ok (a2, b2, c2, d2)
+
+/-- [verissl::chacha20::qr]:
+    Source: 'src/chacha20.rs', lines 19:0-26:1
+    Visibility: public -/
+def chacha20.qr
+  (s : Array Std.U32 16#usize) (x : Std.Usize) (y : Std.Usize) (z : Std.Usize)
+  (w : Std.Usize) :
+  Result (Array Std.U32 16#usize)
+  := do
+  let i ← Array.index_usize s x
+  let i1 ← Array.index_usize s y
+  let i2 ← Array.index_usize s z
+  let i3 ← Array.index_usize s w
+  let (a, b, c, d) ← chacha20.quarter_round i i1 i2 i3
+  let s1 ← Array.update s x a
+  let s2 ← Array.update s1 y b
+  let s3 ← Array.update s2 z c
+  Array.update s3 w d
+
+/-- [verissl::chacha20::inner_block]:
+    Source: 'src/chacha20.rs', lines 29:0-38:1
+    Visibility: public -/
+def chacha20.inner_block
+  (s : Array Std.U32 16#usize) : Result (Array Std.U32 16#usize) := do
+  let s1 ← chacha20.qr s 0#usize 4#usize 8#usize 12#usize
+  let s2 ← chacha20.qr s1 1#usize 5#usize 9#usize 13#usize
+  let s3 ← chacha20.qr s2 2#usize 6#usize 10#usize 14#usize
+  let s4 ← chacha20.qr s3 3#usize 7#usize 11#usize 15#usize
+  let s5 ← chacha20.qr s4 0#usize 5#usize 10#usize 15#usize
+  let s6 ← chacha20.qr s5 1#usize 6#usize 11#usize 12#usize
+  let s7 ← chacha20.qr s6 2#usize 7#usize 8#usize 13#usize
+  chacha20.qr s7 3#usize 4#usize 9#usize 14#usize
+
+/-- [verissl::chacha20::le_word]:
+    Source: 'src/chacha20.rs', lines 41:0-46:1
+    Visibility: public -/
+def chacha20.le_word (b : Slice Std.U8) (i : Std.Usize) : Result Std.U32 := do
+  let i1 ← 4#usize * i
+  let i2 ← i1 + 3#usize
+  let i3 ← Slice.index_usize b i2
+  let i4 ← lift (UScalar.cast .U32 i3)
+  let i5 ← i4 <<< 24#i32
+  let i6 ← i1 + 2#usize
+  let i7 ← Slice.index_usize b i6
+  let i8 ← lift (UScalar.cast .U32 i7)
+  let i9 ← i8 <<< 16#i32
+  let i10 ← lift (i5 ||| i9)
+  let i11 ← i1 + 1#usize
+  let i12 ← Slice.index_usize b i11
+  let i13 ← lift (UScalar.cast .U32 i12)
+  let i14 ← i13 <<< 8#i32
+  let i15 ← lift (i10 ||| i14)
+  let i16 ← Slice.index_usize b i1
+  let i17 ← lift (UScalar.cast .U32 i16)
+  ok (i15 ||| i17)
+
+/-- [verissl::chacha20::init_state]:
+    Source: 'src/chacha20.rs', lines 49:0-56:1
+    Visibility: public -/
+def chacha20.init_state
+  (key : Array Std.U8 32#usize) (counter : Std.U32)
+  (nonce : Array Std.U8 12#usize) :
+  Result (Array Std.U32 16#usize)
+  := do
+  let s ← lift (Array.to_slice key)
+  let i ← chacha20.le_word s 0#usize
+  let s1 ← lift (Array.to_slice key)
+  let i1 ← chacha20.le_word s1 1#usize
+  let s2 ← lift (Array.to_slice key)
+  let i2 ← chacha20.le_word s2 2#usize
+  let s3 ← lift (Array.to_slice key)
+  let i3 ← chacha20.le_word s3 3#usize
+  let s4 ← lift (Array.to_slice key)
+  let i4 ← chacha20.le_word s4 4#usize
+  let s5 ← lift (Array.to_slice key)
+  let i5 ← chacha20.le_word s5 5#usize
+  let s6 ← lift (Array.to_slice key)
+  let i6 ← chacha20.le_word s6 6#usize
+  let s7 ← lift (Array.to_slice key)
+  let i7 ← chacha20.le_word s7 7#usize
+  let s8 ← lift (Array.to_slice nonce)
+  let i8 ← chacha20.le_word s8 0#usize
+  let s9 ← lift (Array.to_slice nonce)
+  let i9 ← chacha20.le_word s9 1#usize
+  let s10 ← lift (Array.to_slice nonce)
+  let i10 ← chacha20.le_word s10 2#usize
+  ok
+    (Array.make 16#usize [
+      1634760805#u32, 857760878#u32, 2036477234#u32, 1797285236#u32, i, i1, i2,
+      i3, i4, i5, i6, i7, counter, i8, i9, i10
+      ])
+
+/-- [verissl::chacha20::block]: loop 0:
+    Source: 'src/chacha20.rs', lines 64:4-67:5
+    Visibility: public -/
+@[rust_loop]
+def chacha20.block_loop0
+  (s : Array Std.U32 16#usize) (i : Std.Usize) :
+  Result (Array Std.U32 16#usize)
+  := do
+  if i < 10#usize
+  then
+    let s1 ← chacha20.inner_block s
+    let i1 ← i + 1#usize
+    chacha20.block_loop0 s1 i1
+  else ok s
+partial_fixpoint
+
+/-- [verissl::chacha20::block]: loop 1:
+    Source: 'src/chacha20.rs', lines 70:4-77:5
+    Visibility: public -/
+@[rust_loop]
+def chacha20.block_loop1
+  (init : Array Std.U32 16#usize) (s : Array Std.U32 16#usize)
+  (out : Array Std.U8 64#usize) (j : Std.Usize) :
+  Result (Array Std.U8 64#usize)
+  := do
+  if j < 16#usize
+  then
+    let i ← Array.index_usize s j
+    let i1 ← Array.index_usize init j
+    let x ← lift (core.num.U32.wrapping_add i i1)
+    let i2 ← 4#usize * j
+    let i3 ← lift (UScalar.cast .U8 x)
+    let out1 ← Array.update out i2 i3
+    let i4 ← x >>> 8#i32
+    let i5 ← i2 + 1#usize
+    let i6 ← lift (UScalar.cast .U8 i4)
+    let out2 ← Array.update out1 i5 i6
+    let i7 ← x >>> 16#i32
+    let i8 ← i2 + 2#usize
+    let i9 ← lift (UScalar.cast .U8 i7)
+    let out3 ← Array.update out2 i8 i9
+    let i10 ← x >>> 24#i32
+    let i11 ← i2 + 3#usize
+    let i12 ← lift (UScalar.cast .U8 i10)
+    let a ← Array.update out3 i11 i12
+    let j1 ← j + 1#usize
+    chacha20.block_loop1 init s a j1
+  else ok out
+partial_fixpoint
+
+/-- [verissl::chacha20::block]:
+    Source: 'src/chacha20.rs', lines 60:0-79:1
+    Visibility: public -/
+def chacha20.block
+  (key : Array Std.U8 32#usize) (counter : Std.U32)
+  (nonce : Array Std.U8 12#usize) :
+  Result (Array Std.U8 64#usize)
+  := do
+  let init ← chacha20.init_state key counter nonce
+  let s ← chacha20.block_loop0 init 0#usize
+  let out := Array.repeat 64#usize 0#u8
+  chacha20.block_loop1 init s out 0#usize
+
+/-- [verissl::chacha20::encrypt]: loop 0:
+    Source: 'src/chacha20.rs', lines 87:4-93:5
+    Visibility: public -/
+@[rust_loop]
+def chacha20.encrypt_loop
+  (key : Array Std.U8 32#usize) (counter : Std.U32)
+  (nonce : Array Std.U8 12#usize) (msg : Slice Std.U8)
+  (out : alloc.vec.Vec Std.U8) (ks : Array Std.U8 64#usize) (i : Std.Usize) :
+  Result (alloc.vec.Vec Std.U8)
+  := do
+  let i1 := Slice.len msg
+  if i < i1
+  then
+    let i2 ← i % 64#usize
+    let ks1 ←
+      if i2 = 0#usize
+      then
+        do
+        let i3 ← i / 64#usize
+        let i4 ← lift (UScalar.cast .U32 i3)
+        let i5 ← lift (core.num.U32.wrapping_add counter i4)
+        chacha20.block key i5 nonce
+      else ok ks
+    let i3 ← Slice.index_usize msg i
+    let i4 ← Array.index_usize ks1 i2
+    let i5 ← lift (i3 ^^^ i4)
+    let out1 ← alloc.vec.Vec.push out i5
+    let i6 ← i + 1#usize
+    chacha20.encrypt_loop key counter nonce msg out1 ks1 i6
+  else ok out
+partial_fixpoint
+
+/-- [verissl::chacha20::encrypt]:
+    Source: 'src/chacha20.rs', lines 83:0-95:1
+    Visibility: public -/
+def chacha20.encrypt
+  (key : Array Std.U8 32#usize) (counter : Std.U32)
+  (nonce : Array Std.U8 12#usize) (msg : Slice Std.U8) :
+  Result (alloc.vec.Vec Std.U8)
+  := do
+  let ks := Array.repeat 64#usize 0#u8
+  chacha20.encrypt_loop key counter nonce msg (alloc.vec.Vec.new Std.U8) ks
+    0#usize
+
 /-- [verissl::hkdf::MAX_LEN]
     Source: 'src/hkdf.rs', lines 8:0-8:32
     Visibility: public -/

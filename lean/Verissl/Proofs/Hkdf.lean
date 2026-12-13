@@ -13,9 +13,8 @@ loop that chains the blocks T(1), T(2), … and the final cut to L bytes.
 namespace verissl.hkdf
 open Spec
 open verissl.sha256 (bytes msgBytes)
+open verissl.bytes (vbytes)
 
-/-- A byte vector as the spec sees it. -/
-abbrev vbytes (v : alloc.vec.Vec U8) : List Spec.Byte := v.val.map (·.bv)
 
 /-- T(1) ‖ … ‖ T(k). -/
 def Tcat (PRK info : List Spec.Byte) (k : Nat) : List Spec.Byte :=
@@ -24,10 +23,6 @@ def Tcat (PRK info : List Spec.Byte) (k : Nat) : List Spec.Byte :=
 theorem Tcat_succ (PRK info : List Spec.Byte) (k : Nat) :
     Tcat PRK info (k + 1) = Tcat PRK info k ++ Hkdf.T PRK info (k + 1) := by
   simp [Tcat, List.range_succ, List.flatMap_append]
-
-theorem cast_u8_bv (i : Usize) : (UScalar.cast .U8 i).bv = BitVec.ofNat 8 i.val := by
-  apply BitVec.eq_of_toNat_eq
-  simp [UScalar.cast_bv_eq]
 
 @[step] theorem extract_spec (salt ikm : Slice U8) (hsalt : 8 * salt.length < 2 ^ 64)
     (hikm : 8 * (ikm.length + 64) < 2 ^ 64) (hvec : ikm.length + 64 ≤ Usize.max) :
@@ -64,7 +59,7 @@ theorem expand_blocks_loop.spec (prk info : Slice U8) (n : Usize) (okm t : alloc
       obtain ⟨k, hk⟩ : ∃ k, i.val = k + 1 := ⟨i.val - 1, by omega⟩
       rw [hblock, hk, Hkdf.T, ← show i.val - 1 = k by omega, ← ht]
       simp only [msgBytes, hs, hinput1, hinput, List.map_append, List.map_cons, List.map_nil,
-        cast_u8_bv, hk]
+        verissl.bytes.cast_usize_bv, hk]
       rfl
     step with expand_blocks_loop.spec as ⟨ r, hr, hrlen ⟩
     case hokm =>
