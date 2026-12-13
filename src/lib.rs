@@ -1,0 +1,12 @@
+//! Cryptographic primitives written so that Charon and Aeneas can translate them to Lean,
+//! where each one is proven equal to a specification taken from its standard.
+//!
+//! The code style is deliberate: `while` loops, fixed-size arrays, wrapping arithmetic and no
+//! iterators or traits beyond what the Aeneas standard-library models cover.
+
+#![no_std]
+#![forbid(unsafe_code)]
+
+extern crate alloc;
+
+pub mod sha256;

@@ -1,0 +1,12 @@
+[package]
+name = "verissl"
+version = "0.1.0"
+edition = "2021"
+description = "Cryptographic primitives in Rust, proven correct in Lean 4 through Charon and Aeneas"
+license = "MIT OR Apache-2.0"
+publish = false
+
+[lib]
+path = "src/lib.rs"
+
+[dependencies]
