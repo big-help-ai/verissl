@@ -2,7 +2,7 @@
 
 A proof of concept for OpenSSL-style cryptography written in Rust and **proven correct in Lean 4**. The Rust source is translated to Lean by [Charon](https://github.com/AeneasVerif/charon) and [Aeneas](https://github.com/AeneasVerif/aeneas), and the translation is proven equal to a specification transcribed from the standard.
 
-Scope so far: **SHA-256** (FIPS 180-4) and **HMAC-SHA256** (FIPS 198-1, RFC 2104), end to end.
+Scope so far: **SHA-256** (FIPS 180-4), **HMAC-SHA256** (FIPS 198-1, RFC 2104) and **HKDF-SHA256** (RFC 5869), end to end. The goal is the proven core of one TLS 1.3 cipher suite: X25519, ChaCha20-Poly1305 and SHA-256/HKDF.
 
 ## What is proven
 
@@ -28,11 +28,13 @@ theorem hmac_sha256_correct (key msg : Slice U8) (hkey : 8 * key.length < 2 ^ 64
 
 The same for `verissl::hmac::hmac_sha256` against `Spec.Hmac.hmac`, for any key length (keys longer than 64 bytes are hashed first). The proof reuses the SHA-256 theorem for both hash calls, so it only has to show that the Rust builds the right key block and the right hash inputs. The conditions keep both SHA-256 inputs under FIPS 180-4's length limit, and keep the inner input (message plus 64 bytes) within `usize::MAX`, since Aeneas's model of `Vec::push` fails beyond that.
 
-The build checks that both theorems use only Lean's three standard axioms (`propext`, `Classical.choice`, `Quot.sound`): no `sorry`, and no proof checked by compiled code instead of the kernel (`bv_decide`, `native_decide`). See `lean/Verissl/Audit.lean`.
+`hkdf_extract_correct` and `hkdf_expand_correct` do the same for `verissl::hkdf` against `Spec.Hkdf`, for every output length up to the RFC's 255 · 32 bytes (the Rust panics above it). The proofs reuse the HMAC theorem for every block.
+
+The build checks that every theorem uses only Lean's three standard axioms (`propext`, `Classical.choice`, `Quot.sound`): no `sorry`, and no proof checked by compiled code instead of the kernel (`bv_decide`, `native_decide`). See `lean/Verissl/Audit.lean`.
 
 ## What you have to trust
 
-- **The specs**, `lean/Verissl/Spec/Sha256.lean` (84 lines), `lean/Verissl/Spec/Hmac.lean` (32 lines) and `lean/Verissl/Spec/Bytes.lean`. They are written to be read side by side with FIPS 180-4 and FIPS 198-1 and are independent of the Rust code. `lean/Verissl/SpecTests/` checks them against the FIPS/NIST and RFC 4231 test vectors, the 55/56/64-byte padding boundaries and a 64-byte HMAC key, so a typo in a spec would show up there.
+- **The specs** in `lean/Verissl/Spec/`: `Sha256.lean` (84 lines), `Hmac.lean` (32), `Hkdf.lean` (33) and `Bytes.lean`. They are written to be read side by side with FIPS 180-4, FIPS 198-1 and RFC 5869 and are independent of the Rust code. `lean/Verissl/SpecTests/` checks them against the FIPS/NIST, RFC 4231 and RFC 5869 test vectors, the 55/56/64-byte padding boundaries and a 64-byte HMAC key, so a typo in a spec would show up there.
 - **Charon and Aeneas**: that the generated `lean/Verissl/Extracted/Funs.lean` means what the Rust means, including Aeneas's Lean models of `u32` arithmetic, rotations, casts, arrays, slices and `Vec`.
 - **rustc**, which compiles the same source to machine code.
 - **The Lean kernel.**
@@ -41,15 +43,18 @@ The build checks that both theorems use only Lean's three standard axioms (`prop
 
 | Path | What it is |
 | --- | --- |
-| `src/sha256.rs`, `src/hmac.rs` | The Rust implementation, written for Aeneas: `while` loops, fixed-size arrays, wrapping arithmetic |
+| `src/sha256.rs`, `src/hmac.rs`, `src/hkdf.rs`, `src/bytes.rs` | The Rust implementation, written for Aeneas: `while` loops, fixed-size arrays, wrapping arithmetic |
 | `tests/vectors.rs` | SHA-256: FIPS test vectors, and the padding boundaries checked against `shasum` |
 | `tests/hmac_vectors.rs` | HMAC-SHA256: RFC 4231 vectors, and key lengths 0/63/64/65 checked against `openssl` |
+| `tests/hkdf_vectors.rs` | HKDF-SHA256: RFC 5869 vectors, and output lengths up to the maximum checked against `openssl kdf` |
 | `lean/Verissl/Extracted/` | Lean generated from the Rust by `scripts/extract.sh` (committed, never edited by hand) |
 | `lean/Verissl/Spec/` | The specification |
 | `lean/Verissl/SpecTests/` | Test vectors run against the specification at build time |
 | `lean/Verissl/Proofs/Sha256Core.lean` | One block: Σ/σ/Ch/Maj, word reads, the round, the message schedule, `compress` |
 | `lean/Verissl/Proofs/Sha256.lean` | Whole messages: block loading, the absorb loop, padding, digest output |
+| `lean/Verissl/Proofs/Bytes.lean` | Appending a slice (or a prefix of one) to a `Vec<u8>` |
 | `lean/Verissl/Proofs/Hmac.lean` | HMAC: the key block K₀, the (K₀ ⊕ pad) ‖ text inputs, the two hash calls |
+| `lean/Verissl/Proofs/Hkdf.lean` | HKDF: the chain of blocks T(1), T(2), … and the cut to L bytes |
 | `lean/Verissl/Main.lean` | The headline theorems |
 | `lean/Verissl/Audit.lean` | Fails the build if a theorem picks up `sorry` or extra axioms |
 

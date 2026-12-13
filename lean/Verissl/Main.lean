@@ -1,5 +1,6 @@
 import Verissl.Proofs.Sha256
 import Verissl.Proofs.Hmac
+import Verissl.Proofs.Hkdf
 
 /-!
 # Main result
@@ -7,7 +8,8 @@ import Verissl.Proofs.Hmac
 The Rust function `verissl::sha256::sha256`, as translated to Lean by Charon and Aeneas, never panics
 and never loops forever on any input whose length in bits fits in 64 bits (the limit FIPS 180-4 sets),
 and its output is exactly the SHA-256 digest defined in `Verissl.Spec.Sha256`. The same holds for
-`verissl::hmac::hmac_sha256` against `Verissl.Spec.Hmac`.
+`verissl::hmac::hmac_sha256` against `Verissl.Spec.Hmac`, and for `verissl::hkdf::extract` and
+`verissl::hkdf::expand` against `Verissl.Spec.Hkdf`.
 -/
 
 open Aeneas Aeneas.Std Result
@@ -42,5 +44,23 @@ theorem hmac_sha256_correct (key msg : Slice U8) (hkey : 8 * key.length < 2 ^ 64
     ∃ out, hmac.hmac_sha256 key msg = ok out ∧
       out.val.map (·.bv) = Spec.Hmac.hmac (key.val.map (·.bv)) (msg.val.map (·.bv)) :=
   ok_of_spec (hmac.hmac_sha256_spec key msg hkey hmsg hvec)
+
+/-- **HKDF-Extract is correct**, under the same conditions as HMAC (the salt is the HMAC key and
+the input key material the message). -/
+theorem hkdf_extract_correct (salt ikm : Slice U8) (hsalt : 8 * salt.length < 2 ^ 64)
+    (hikm : 8 * (ikm.length + 64) < 2 ^ 64) (hvec : ikm.length + 64 ≤ Usize.max) :
+    ∃ out, hkdf.extract salt ikm = ok out ∧
+      out.val.map (·.bv) = Spec.Hkdf.extract (salt.val.map (·.bv)) (ikm.val.map (·.bv)) :=
+  ok_of_spec (hkdf.extract_spec salt ikm hsalt hikm hvec)
+
+/-- **HKDF-Expand is correct.** For every output length L ≤ 255 · 32 (the RFC's limit; the Rust
+panics above it), `expand` returns exactly `Spec.Hkdf.expand prk info L`. Each HMAC input is at
+most T(i-1) ‖ info ‖ i, so `info` is bounded as the HMAC message is, plus those 33 bytes. -/
+theorem hkdf_expand_correct (prk info : Slice U8) (len : Usize) (hlen : len.val ≤ 255 * 32)
+    (hprk : 8 * prk.length < 2 ^ 64)
+    (hinfo : 8 * (info.length + 97) < 2 ^ 64) (hvec : info.length + 97 ≤ Usize.max) :
+    ∃ out, hkdf.expand prk info len = ok out ∧
+      out.val.map (·.bv) = Spec.Hkdf.expand (prk.val.map (·.bv)) (info.val.map (·.bv)) len.val :=
+  ok_of_spec (hkdf.expand_spec prk info len hlen hprk hinfo hvec)
 
 end verissl

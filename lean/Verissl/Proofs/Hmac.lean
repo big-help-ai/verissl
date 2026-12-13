@@ -1,4 +1,5 @@
 import Verissl.Proofs.Sha256
+import Verissl.Proofs.Bytes
 import Verissl.Spec.Hmac
 open Aeneas Aeneas.Std Result
 
@@ -13,6 +14,7 @@ the right key block and the right inputs for them.
 namespace verissl.hmac
 open Spec
 open verissl.sha256 (bytes msgBytes list_ext_getElem! getElem!_append')
+open verissl.bytes (take_succ)
 
 /-! ## K₀ -/
 
@@ -108,16 +110,10 @@ theorem bytes_of_prefix (r : Array U8 64#usize) (src : List U8) (hsrc : src.leng
 
 /-! ## (K₀ ⊕ pad) ‖ text -/
 
-theorem take_succ {α} [Inhabited α] (l : List α) (i : Nat) (h : i < l.length) :
-    l.take (i + 1) = l.take i ++ [l[i]!] := by
-  rw [List.take_add_one, List.getElem?_eq_getElem h, List.getElem!_eq_getElem?_getD,
-    List.getElem?_eq_getElem h]
-  rfl
-
-theorem padded_concat_loop0.spec (k0 : Array U8 64#usize) (pad : U8) (v : alloc.vec.Vec U8)
+theorem padded_concat_loop.spec (k0 : Array U8 64#usize) (pad : U8) (v : alloc.vec.Vec U8)
     (i : Usize) (hi : i.val ≤ 64) (hv : v.val = (k0.val.take i.val).map (· ^^^ pad)) :
-    padded_concat_loop0 k0 pad v i ⦃ r => r.val = k0.val.map (· ^^^ pad) ⦄ := by
-  unfold padded_concat_loop0
+    padded_concat_loop k0 pad v i ⦃ r => r.val = k0.val.map (· ^^^ pad) ⦄ := by
+  unfold padded_concat_loop
   split
   · step*
     · simp [hv]; scalar_tac
@@ -130,29 +126,15 @@ theorem padded_concat_loop0.spec (k0 : Array U8 64#usize) (pad : U8) (v : alloc.
 termination_by 64 - i.val
 decreasing_by scalar_decr_tac
 
-theorem padded_concat_loop1.spec (msg : Slice U8) (v : alloc.vec.Vec U8) (j : Usize)
-    (pre : List U8) (hpre : pre.length + msg.length ≤ Usize.max)
-    (hj : j.val ≤ msg.length) (hv : v.val = pre ++ msg.val.take j.val) :
-    padded_concat_loop1 msg v j ⦃ r => r.val = pre ++ msg.val ⦄ := by
-  unfold padded_concat_loop1
-  dsimp only
-  split
-  · step*
-    · simp [hv, Slice.length] at *; scalar_tac
-    · simp_all [take_succ msg.val j.val (by simp [Slice.length] at *; scalar_tac)]
-  · simp only [WP.spec_ok]
-    rw [hv, List.take_of_length_le (by simp [Slice.length] at *; scalar_tac)]
-termination_by msg.length - j.val
-decreasing_by scalar_decr_tac
-
 @[step] theorem padded_concat.spec (k0 : Array U8 64#usize) (pad : U8) (msg : Slice U8)
     (hlen : msg.length + 64 ≤ Usize.max) :
     padded_concat k0 pad msg ⦃ r => r.val = k0.val.map (· ^^^ pad) ++ msg.val ⦄ := by
   unfold padded_concat
-  step with padded_concat_loop0.spec as ⟨ v, hv ⟩
+  step with padded_concat_loop.spec as ⟨ v, hv ⟩
   all_goals try simp
-  step with padded_concat_loop1.spec (pre := k0.val.map (· ^^^ pad)) as ⟨ r, hr ⟩
-  all_goals first | exact hr | simp [hv]
+  step with bytes.append.spec as ⟨ r, hr ⟩
+  · simp [hv, Slice.length] at *; omega
+  simp [hr, hv]
 
 theorem bytes_xor (k0 : Array U8 64#usize) (pad : U8) :
     (k0.val.map (· ^^^ pad)).map (·.bv) = (bytes k0).map (· ^^^ pad.bv) := by

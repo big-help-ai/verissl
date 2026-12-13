@@ -21,9 +21,48 @@ set_option maxRecDepth 2048
 
 namespace verissl
 
-/-- [verissl::hmac::B]
-    Source: 'src/hmac.rs', lines 7:0-7:20 -/
-@[global_simps, irreducible] def hmac.B : Std.Usize := 64#usize
+/-- [verissl::bytes::append_prefix]: loop 0:
+    Source: 'src/bytes.rs', lines 8:4-11:5
+    Visibility: public -/
+@[rust_loop]
+def bytes.append_prefix_loop
+  (v : alloc.vec.Vec Std.U8) (s : Slice Std.U8) (n : Std.Usize) (j : Std.Usize)
+  :
+  Result (alloc.vec.Vec Std.U8)
+  := do
+  if j < n
+  then
+    let i ← Slice.index_usize s j
+    let v1 ← alloc.vec.Vec.push v i
+    let j1 ← j + 1#usize
+    bytes.append_prefix_loop v1 s n j1
+  else ok v
+partial_fixpoint
+
+/-- [verissl::bytes::append_prefix]:
+    Source: 'src/bytes.rs', lines 6:0-13:1
+    Visibility: public -/
+@[reducible]
+def bytes.append_prefix
+  (v : alloc.vec.Vec Std.U8) (s : Slice Std.U8) (n : Std.Usize) :
+  Result (alloc.vec.Vec Std.U8)
+  := do
+  bytes.append_prefix_loop v s n 0#usize
+
+/-- [verissl::bytes::append]:
+    Source: 'src/bytes.rs', lines 16:0-18:1
+    Visibility: public -/
+def bytes.append
+  (v : alloc.vec.Vec Std.U8) (s : Slice Std.U8) :
+  Result (alloc.vec.Vec Std.U8)
+  := do
+  let i := Slice.len s
+  bytes.append_prefix v s i
+
+/-- [verissl::hkdf::MAX_LEN]
+    Source: 'src/hkdf.rs', lines 8:0-8:32
+    Visibility: public -/
+@[global_simps, irreducible] def hkdf.MAX_LEN : Std.Usize := 8160#usize
 
 /-- [verissl::sha256::digest_bytes]: loop 0:
     Source: 'src/sha256.rs', lines 127:4-134:5
@@ -437,8 +476,41 @@ def sha256.sha256 (msg : Slice Std.U8) : Result (Array Std.U8 32#usize) := do
   let state2 ← sha256.compress state1 block10
   sha256.digest_bytes state2
 
+/-- [verissl::hmac::B]
+    Source: 'src/hmac.rs', lines 8:0-8:20 -/
+@[global_simps, irreducible] def hmac.B : Std.Usize := 64#usize
+
+/-- [verissl::hmac::padded_concat]: loop 0:
+    Source: 'src/hmac.rs', lines 35:4-38:5
+    Visibility: public -/
+@[rust_loop]
+def hmac.padded_concat_loop
+  (k0 : Array Std.U8 64#usize) (pad : Std.U8) (v : alloc.vec.Vec Std.U8)
+  (i : Std.Usize) :
+  Result (alloc.vec.Vec Std.U8)
+  := do
+  if i < hmac.B
+  then
+    let i1 ← Array.index_usize k0 i
+    let i2 ← lift (i1 ^^^ pad)
+    let v1 ← alloc.vec.Vec.push v i2
+    let i3 ← i + 1#usize
+    hmac.padded_concat_loop k0 pad v1 i3
+  else ok v
+partial_fixpoint
+
+/-- [verissl::hmac::padded_concat]:
+    Source: 'src/hmac.rs', lines 32:0-40:1
+    Visibility: public -/
+def hmac.padded_concat
+  (k0 : Array Std.U8 64#usize) (pad : Std.U8) (msg : Slice Std.U8) :
+  Result (alloc.vec.Vec Std.U8)
+  := do
+  let v ← hmac.padded_concat_loop k0 pad (alloc.vec.Vec.new Std.U8) 0#usize
+  bytes.append v msg
+
 /-- [verissl::hmac::key_block]: loop 0:
-    Source: 'src/hmac.rs', lines 16:8-19:9
+    Source: 'src/hmac.rs', lines 17:8-20:9
     Visibility: public -/
 @[rust_loop]
 def hmac.key_block_loop0
@@ -455,7 +527,7 @@ def hmac.key_block_loop0
 partial_fixpoint
 
 /-- [verissl::hmac::key_block]: loop 1:
-    Source: 'src/hmac.rs', lines 22:8-25:9
+    Source: 'src/hmac.rs', lines 23:8-26:9
     Visibility: public -/
 @[rust_loop]
 def hmac.key_block_loop1
@@ -473,7 +545,7 @@ def hmac.key_block_loop1
 partial_fixpoint
 
 /-- [verissl::hmac::key_block]:
-    Source: 'src/hmac.rs', lines 11:0-28:1
+    Source: 'src/hmac.rs', lines 12:0-29:1
     Visibility: public -/
 def hmac.key_block (key : Slice Std.U8) : Result (Array Std.U8 64#usize) := do
   let k0 := Array.repeat 64#usize 0#u8
@@ -483,55 +555,8 @@ def hmac.key_block (key : Slice Std.U8) : Result (Array Std.U8 64#usize) := do
        hmac.key_block_loop0 k0 d 0#usize
   else hmac.key_block_loop1 key k0 0#usize
 
-/-- [verissl::hmac::padded_concat]: loop 0:
-    Source: 'src/hmac.rs', lines 34:4-37:5
-    Visibility: public -/
-@[rust_loop]
-def hmac.padded_concat_loop0
-  (k0 : Array Std.U8 64#usize) (pad : Std.U8) (v : alloc.vec.Vec Std.U8)
-  (i : Std.Usize) :
-  Result (alloc.vec.Vec Std.U8)
-  := do
-  if i < hmac.B
-  then
-    let i1 ← Array.index_usize k0 i
-    let i2 ← lift (i1 ^^^ pad)
-    let v1 ← alloc.vec.Vec.push v i2
-    let i3 ← i + 1#usize
-    hmac.padded_concat_loop0 k0 pad v1 i3
-  else ok v
-partial_fixpoint
-
-/-- [verissl::hmac::padded_concat]: loop 1:
-    Source: 'src/hmac.rs', lines 39:4-42:5
-    Visibility: public -/
-@[rust_loop]
-def hmac.padded_concat_loop1
-  (msg : Slice Std.U8) (v : alloc.vec.Vec Std.U8) (j : Std.Usize) :
-  Result (alloc.vec.Vec Std.U8)
-  := do
-  let i := Slice.len msg
-  if j < i
-  then
-    let i1 ← Slice.index_usize msg j
-    let v1 ← alloc.vec.Vec.push v i1
-    let j1 ← j + 1#usize
-    hmac.padded_concat_loop1 msg v1 j1
-  else ok v
-partial_fixpoint
-
-/-- [verissl::hmac::padded_concat]:
-    Source: 'src/hmac.rs', lines 31:0-44:1
-    Visibility: public -/
-def hmac.padded_concat
-  (k0 : Array Std.U8 64#usize) (pad : Std.U8) (msg : Slice Std.U8) :
-  Result (alloc.vec.Vec Std.U8)
-  := do
-  let v ← hmac.padded_concat_loop0 k0 pad (alloc.vec.Vec.new Std.U8) 0#usize
-  hmac.padded_concat_loop1 msg v 0#usize
-
 /-- [verissl::hmac::hmac_sha256]:
-    Source: 'src/hmac.rs', lines 47:0-53:1
+    Source: 'src/hmac.rs', lines 43:0-49:1
     Visibility: public -/
 def hmac.hmac_sha256
   (key : Slice Std.U8) (msg : Slice Std.U8) :
@@ -545,5 +570,64 @@ def hmac.hmac_sha256
   let outer_in ← hmac.padded_concat k0 92#u8 s1
   let s2 := alloc.vec.Vec.deref outer_in
   sha256.sha256 s2
+
+/-- [verissl::hkdf::extract]:
+    Source: 'src/hkdf.rs', lines 12:0-14:1
+    Visibility: public -/
+def hkdf.extract
+  (salt : Slice Std.U8) (ikm : Slice Std.U8) :
+  Result (Array Std.U8 32#usize)
+  := do
+  hmac.hmac_sha256 salt ikm
+
+/-- [verissl::hkdf::expand_blocks]: loop 0:
+    Source: 'src/hkdf.rs', lines 21:4-28:5
+    Visibility: public -/
+@[rust_loop]
+def hkdf.expand_blocks_loop
+  (prk : Slice Std.U8) (info : Slice Std.U8) (n : Std.Usize)
+  (okm : alloc.vec.Vec Std.U8) (t : alloc.vec.Vec Std.U8) (i : Std.Usize) :
+  Result (alloc.vec.Vec Std.U8)
+  := do
+  if i <= n
+  then
+    let input ← bytes.append t info
+    let i1 ← lift (UScalar.cast .U8 i)
+    let input1 ← alloc.vec.Vec.push input i1
+    let s := alloc.vec.Vec.deref input1
+    let block ← hmac.hmac_sha256 prk s
+    let s1 ← lift (Array.to_slice block)
+    let t1 ← bytes.append (alloc.vec.Vec.new Std.U8) s1
+    let s2 ← lift (Array.to_slice block)
+    let okm1 ← bytes.append okm s2
+    let i2 ← i + 1#usize
+    hkdf.expand_blocks_loop prk info n okm1 t1 i2
+  else ok okm
+partial_fixpoint
+
+/-- [verissl::hkdf::expand_blocks]:
+    Source: 'src/hkdf.rs', lines 17:0-30:1
+    Visibility: public -/
+@[reducible]
+def hkdf.expand_blocks
+  (prk : Slice Std.U8) (info : Slice Std.U8) (n : Std.Usize) :
+  Result (alloc.vec.Vec Std.U8)
+  := do
+  hkdf.expand_blocks_loop prk info n (alloc.vec.Vec.new Std.U8)
+    (alloc.vec.Vec.new Std.U8) 1#usize
+
+/-- [verissl::hkdf::expand]:
+    Source: 'src/hkdf.rs', lines 34:0-38:1
+    Visibility: public -/
+def hkdf.expand
+  (prk : Slice Std.U8) (info : Slice Std.U8) (len : Std.Usize) :
+  Result (alloc.vec.Vec Std.U8)
+  := do
+  massert (len <= hkdf.MAX_LEN)
+  let i ← len + 31#usize
+  let i1 ← i / 32#usize
+  let all ← hkdf.expand_blocks prk info i1
+  let s := alloc.vec.Vec.deref all
+  bytes.append_prefix (alloc.vec.Vec.new Std.U8) s len
 
 end verissl

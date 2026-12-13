@@ -13,3 +13,11 @@ code rather than the kernel, as `bv_decide` and `native_decide` produce) would c
 /-- info: 'verissl.hmac_sha256_correct' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
 #print axioms verissl.hmac_sha256_correct
+
+/-- info: 'verissl.hkdf_extract_correct' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms verissl.hkdf_extract_correct
+
+/-- info: 'verissl.hkdf_expand_correct' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms verissl.hkdf_expand_correct

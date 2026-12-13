@@ -1,5 +1,6 @@
 //! HMAC-SHA256 (RFC 2104, FIPS 198-1).
 
+use crate::bytes::append;
 use crate::sha256::sha256;
 use alloc::vec::Vec;
 
@@ -35,12 +36,7 @@ pub fn padded_concat(k0: &[u8; 64], pad: u8, msg: &[u8]) -> Vec<u8> {
         v.push(k0[i] ^ pad);
         i += 1;
     }
-    let mut j = 0;
-    while j < msg.len() {
-        v.push(msg[j]);
-        j += 1;
-    }
-    v
+    append(v, msg)
 }
 
 /// HMAC-SHA256(key, msg) = H((K₀ ⊕ opad) ‖ H((K₀ ⊕ ipad) ‖ msg)).
