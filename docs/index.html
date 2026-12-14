@@ -59,9 +59,9 @@
   .hero { padding-block: 56px 40px; display: grid; gap: 28px; }
   .wordmark { font-family: var(--mono); font-size: 15px; font-weight: 500; color: var(--proof); letter-spacing: 0.02em; }
   h1 {
-    font-family: var(--body); font-weight: 600;
-    font-size: clamp(34px, 4.8vw, 54px); line-height: 1.12; letter-spacing: -0.015em;
-    margin: 0; max-width: 20ch; text-wrap: balance;
+    font-family: var(--display); font-weight: 750; font-stretch: 80%;
+    font-size: clamp(48px, 8.4vw, 104px); line-height: 0.94; letter-spacing: -0.02em;
+    margin: 0; max-width: 11ch; text-wrap: balance;
   }
   .lead { font-size: 21px; line-height: 1.5; color: var(--muted); max-width: 40em; margin: 0; }
   .lead strong { color: var(--ink); font-weight: 600; }
@@ -71,19 +71,13 @@
   .btn:hover { border-color: var(--proof); }
   .btn.go:hover { background: var(--proof); border-color: var(--proof); }
 
-  /* The terminal stays dark in both themes: it is a picture of a terminal. */
-  .term { --t-bg: #0f1419; --t-bar: #171e25; --t-text: #d5dce4; --t-dim: #7c8796; --t-ok: #45c28b; --t-kw: #e8875a;
-    background: var(--t-bg); color: var(--t-text); border-radius: 10px; overflow: hidden; box-shadow: 0 1px 0 var(--rule); }
-  .term-bar { display: flex; align-items: center; gap: 8px; padding: 9px 14px; background: var(--t-bar); font-family: var(--mono); font-size: 12px; color: var(--t-dim); }
-  .term-bar i { width: 10px; height: 10px; border-radius: 50%; background: #2c3640; }
-  .term-bar span { margin-left: 8px; }
-  .term pre { margin: 0; padding: 18px 20px 20px; overflow-x: auto; font-size: 14px; line-height: 1.6; }
-  .term .p { color: var(--t-ok); }
-  .term .d { color: var(--t-dim); }
-  .term .k { color: var(--t-kw); }
-  .term .ok { color: var(--t-ok); }
-  .term .cur { display: inline-block; width: 0.6em; height: 1.1em; vertical-align: -0.2em; background: var(--t-text); }
-  @media (prefers-reduced-motion: no-preference) { .term .cur { animation: blink 1.1s steps(1) infinite; } @keyframes blink { 50% { opacity: 0; } } }
+  .theorem { background: var(--well); border-radius: 10px; overflow: hidden; }
+  .theorem pre { margin: 0; padding: 20px 22px; overflow-x: auto; font-size: 14.5px; line-height: 1.65; }
+  .theorem .kw { color: var(--rust); font-weight: 500; }
+  .theorem .nm { color: var(--proof); font-weight: 500; }
+  .theorem .cm { color: var(--muted); }
+  .kernel { display: flex; flex-wrap: wrap; gap: 6px 18px; padding: 11px 22px; border-top: 1px solid var(--rule); font-family: var(--mono); font-size: 13px; color: var(--muted); }
+  .kernel b { color: var(--proof); font-weight: 500; }
 
   /* sections */
   section { display: grid; grid-template-columns: 170px minmax(0, 1fr); gap: 32px; padding-block: 44px; border-top: 1px solid var(--rule); }
@@ -179,27 +173,17 @@
 
 <header class="hero">
   <div class="wordmark">verissl</div>
-  <h1>TLS 1.3 cryptography in Rust, proven correct in Lean</h1>
+  <h1>Cryptography with the proof attached.</h1>
   <p class="lead">verissl is the crypto core of a TLS 1.3 cipher suite, written in Rust and <strong>proven in Lean to match its RFC for every possible input.</strong> The proofs are about the Rust code that runs, not a model of it. We're looking for people to take it further.</p>
   <div class="actions">
     <a class="btn go" href="#help">Pick an issue</a>
     <a class="btn" href="https://github.com/big-help-ai/verissl">Read the source</a>
   </div>
-  <div class="term" role="img" aria-label="Terminal: the full check passes, and Lean confirms x25519_correct depends only on the three standard axioms">
-    <div class="term-bar"><i></i><i></i><i></i><span>verissl/lean</span></div>
-<pre><span class="p">$</span> grep -A2 "theorem x25519_correct" Verissl/Main.lean
-<span class="k">theorem</span> x25519_correct (k u : Array U8 32#usize) :
+  <div class="theorem">
+<pre><span class="kw">theorem</span> <span class="nm">x25519_correct</span> (k u : Array U8 32#usize) :
     ∃ out, x25519.x25519 k u = ok out ∧
-      out.val.map (·.bv) = Spec.X25519.x25519 (k.val.map (·.bv)) (u.val.map (·.bv)) :=
-<span class="p">$</span> printf 'import Verissl.Main\n#print axioms verissl.x25519_correct' | lake env lean --stdin
-'verissl.x25519_correct' depends on axioms: [propext, Classical.choice, Quot.sound]
-<span class="p">$</span> ../scripts/check.sh
-<span class="d">…</span>
-<span class="ok">all vectors pass</span>
-<span class="ok">OpenSSL-API program: same 41 outputs linked to verissl as to OpenSSL</span>
-<span class="d">…</span>
-<span class="ok">Build completed successfully (3677 jobs).</span>
-<span class="p">$</span> <span class="cur"></span></pre>
+      out.val.map (·.bv) = Spec.X25519.x25519 (k.val.map (·.bv)) (u.val.map (·.bv))</pre>
+    <div class="kernel"><span><b>✓</b> checked by Lean's kernel</span><span>axioms: propext, Classical.choice, Quot.sound</span><span>sorry: 0</span></div>
   </div>
 </header>
 
