@@ -3,7 +3,7 @@ name = "verissl-capi"
 version = "0.1.0"
 edition = "2021"
 description = "C API for verissl, including OpenSSL- and BoringSSL-compatible entry points"
-license = "MIT OR Apache-2.0"
+license = "MIT"
 publish = false
 
 [lib]

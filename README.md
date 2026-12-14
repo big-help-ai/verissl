@@ -2,7 +2,7 @@
 
 ![OpenSSL verified: progress bar](docs/progress.svg)
 
-The bar counts OpenSSL's algorithm entries (digests, ciphers, MACs, KDFs, key exchange, signatures, KEMs from OpenSSL 3.6's providers, listed in `docs/openssl-algorithms.txt`) and how many of them are proven end to end here. It is a rough measure: an entry counts only when all of it is proven (HMAC and HKDF are proven for SHA-256 only, so OpenSSL's generic HMAC and HKDF entries do not count), and it leaves out everything that is not an algorithm, such as TLS itself, X.509 and ASN.1 parsing. `scripts/progress.py` draws it from `lean/Verissl/Audit.lean`, and `scripts/check.sh` fails when it is out of date.
+The bar counts OpenSSL's algorithm entries (digests, ciphers, MACs, KDFs, key exchange, signatures, KEMs from OpenSSL 3.6's providers, listed in `docs/openssl-algorithms.txt`) and how many of them are proven end to end here. It is a rough measure: an entry counts only when all of it is proven (HMAC and HKDF are proven for SHA-256 only, so OpenSSL's generic HMAC and HKDF entries do not count), and it leaves out everything that is not an algorithm, such as TLS itself, X.509 and ASN.1 parsing. `scripts/progress.py` draws it, and the meter on the [project site](https://big-help-ai.github.io/verissl/), from `lean/Verissl/Audit.lean`, and `scripts/check.sh` fails when either is out of date.
 
 A proof of concept for OpenSSL-style cryptography written in Rust and **proven correct in Lean 4**. The Rust source is translated to Lean by [Charon](https://github.com/AeneasVerif/charon) and [Aeneas](https://github.com/AeneasVerif/aeneas), and the translation is proven equal to a specification transcribed from the standard.
 
@@ -113,3 +113,7 @@ This is the easy part of drop-in compatibility. OpenSSL's main interfaces (`EVP_
 ## Not done
 
 TLS itself (handshake state machine, key schedule, record layer, certificate parsing), streaming (update/finish) APIs, AES, other curves and signatures, OpenSSL's EVP and SSL interfaces, performance work, and any claim about side channels. The code avoids secret-dependent branches in the AEAD tag check, the Poly1305 reduction and the X25519 ladder and reduction, but constant-time execution is not proven.
+
+## License
+
+MIT. See [LICENSE](LICENSE).

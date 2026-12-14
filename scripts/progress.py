@@ -6,11 +6,12 @@ providers offer (`openssl list -<kind>-algorithms`, the "@ provider" lines) for 
 ciphers, MACs, KDFs, key exchange, signatures and KEMs. An entry counts as proven only when the
 whole entry is covered by theorems that lean/Verissl/Audit.lean checks.
 
-    scripts/progress.py            rewrite docs/progress.svg
-    scripts/progress.py --check    fail if docs/progress.svg is stale
+    scripts/progress.py            rewrite docs/progress.svg and the meter in docs/index.html
+    scripts/progress.py --check    fail if either is stale
     scripts/progress.py --refresh  re-snapshot the algorithm list from the local `openssl`
 """
 
+import html
 import pathlib
 import re
 import subprocess
@@ -19,6 +20,8 @@ import sys
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 LIST = ROOT / "docs/openssl-algorithms.txt"
 SVG = ROOT / "docs/progress.svg"
+SITE = ROOT / "docs/index.html"
+SITE_START, SITE_END = "<!-- progress:start -->", "<!-- progress:end -->"
 AUDIT = ROOT / "lean/Verissl/Audit.lean"
 KINDS = ["digest", "cipher", "mac", "kdf", "key-exchange", "signature", "kem"]
 
@@ -59,7 +62,7 @@ def entries():
         if line and not line.startswith("#")
     ]
     return [
-        (kind, {n.strip() for n in re.sub(r"[{}]|@.*", "", entry).split(",")})
+        (kind, [n.strip() for n in re.sub(r"[{}]|@.*", "", entry).split(",")])
         for kind, entry in rows
     ]
 
@@ -91,16 +94,43 @@ def svg(done, total):
 """
 
 
+def label(names):
+    """A readable name for an entry: its first name that is not an OID."""
+    return next((n for n in names if not n[0].isdigit()), names[0])
+
+
+def site_meter(rows, done):
+    """The meter on the website: one cell per OpenSSL entry, proven ones filled."""
+    pct = 100 * len(done) / len(rows)
+    on = ' class="on"'
+    cells = "".join(
+        f'<i{on if any((kind, n) in PROVEN for n in names) else ""} title="{html.escape(label(names))}"></i>'
+        for kind, names in rows
+    )
+    return f"""{SITE_START}
+<p class="meter-figure"><span class="meter-pct">{pct:.1f}%</span> <span class="meter-of">of OpenSSL's algorithms proven: {len(done)} of {len(rows)}</span></p>
+<div class="meter" role="img" aria-label="{len(done)} of {len(rows)} OpenSSL algorithms proven">{cells}</div>
+<p class="meter-names">Proven: {", ".join(done)}</p>
+{SITE_END}"""
+
+
 def main():
     if "--refresh" in sys.argv:
         refresh()
     rows = entries()
-    out = svg(proven(rows), len(rows))
+    done = proven(rows)
+    out = svg(done, len(rows))
+    page = SITE.read_text()
+    a, b = page.index(SITE_START), page.index(SITE_END) + len(SITE_END)
+    new_page = page[:a] + site_meter(rows, done) + page[b:]
     if "--check" in sys.argv:
-        if not SVG.exists() or SVG.read_text() != out:
-            sys.exit("docs/progress.svg is stale: run scripts/progress.py")
+        if not SVG.exists() or SVG.read_text() != out or page != new_page:
+            sys.exit(
+                "docs/progress.svg or docs/index.html is stale: run scripts/progress.py"
+            )
         return
     SVG.write_text(out)
+    SITE.write_text(new_page)
 
 
 main()
