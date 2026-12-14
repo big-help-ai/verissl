@@ -1,5 +1,9 @@
 # verissl
 
+![OpenSSL verified: progress bar](docs/progress.svg)
+
+The bar counts OpenSSL's algorithm entries (digests, ciphers, MACs, KDFs, key exchange, signatures, KEMs from OpenSSL 3.6's providers, listed in `docs/openssl-algorithms.txt`) and how many of them are proven end to end here. It is a rough measure: an entry counts only when all of it is proven (HMAC and HKDF are proven for SHA-256 only, so OpenSSL's generic HMAC and HKDF entries do not count), and it leaves out everything that is not an algorithm, such as TLS itself, X.509 and ASN.1 parsing. `scripts/progress.py` draws it from `lean/Verissl/Audit.lean`, and `scripts/check.sh` fails when it is out of date.
+
 A proof of concept for OpenSSL-style cryptography written in Rust and **proven correct in Lean 4**. The Rust source is translated to Lean by [Charon](https://github.com/AeneasVerif/charon) and [Aeneas](https://github.com/AeneasVerif/aeneas), and the translation is proven equal to a specification transcribed from the standard.
 
 Scope: the cryptographic core of the TLS 1.3 suite X25519 + ChaCha20-Poly1305 + SHA-256, each proven end to end: **SHA-256** (FIPS 180-4), **HMAC-SHA256** (FIPS 198-1, RFC 2104), **HKDF-SHA256** (RFC 5869), **ChaCha20**, **Poly1305** and the **ChaCha20-Poly1305 AEAD** (RFC 8439), and **X25519** (RFC 7748). TLS itself (the handshake, key schedule, records and certificates) is not in scope; see "Not done".

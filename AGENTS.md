@@ -10,3 +10,4 @@
 - Limb arithmetic follows one pattern: specs state the value `lv` modulo p plus per-limb bounds, the reduction identity is a `ring` lemma (`fold_identity`), and carry chains are closed by `omega` after `simp` turns shifts and masks into `/` and `%` by powers of two. When `omega` fails on goals mixing `% 2^64` casts with `% p`, first remove the no-op mods with `simp (disch := omega) only [Nat.mod_eq_of_lt]` (see `limb51_omega`).
 - Finite checks over constant tables use `decide +kernel` (see `pbits`), which adds no axioms; never `native_decide`.
 - Reuse the shared helpers instead of re-proving them: `bytes`/`msgBytes`/`list_ext_getElem!` (SHA-256 proofs), `vbytes`/`append`/`take_succ`/`cast_usize_bv` (`Proofs/Bytes.lean`), `five`/`index5`/`select` and the load/limb lemmas (Poly1305 proofs).
+- When a new algorithm is proven, add its OpenSSL entry and theorems to `PROVEN` in `scripts/progress.py` and run it to redraw the README progress bar.
