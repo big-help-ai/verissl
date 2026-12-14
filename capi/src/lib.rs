@@ -1,0 +1,150 @@
+//! C API for verissl.
+//!
+//! Every function here only converts C pointers into Rust slices and arrays and calls the proven
+//! functions of the `verissl` crate; this glue itself is not proven. Inputs with length 0 may be
+//! NULL. Fixed-size arguments (keys, nonces, tags, X25519 values) must point to that many bytes.
+
+#![allow(clippy::missing_safety_doc)]
+
+use std::{ptr, slice};
+
+use verissl::{aead, chacha20, hkdf, hmac, poly1305, sha256, x25519};
+
+#[cfg(feature = "compat")]
+mod compat;
+
+/// The largest HKDF-SHA256 output, 255 · 32 bytes (RFC 5869).
+pub const HKDF_MAX_LEN: usize = 255 * 32;
+
+pub(crate) unsafe fn input<'a>(p: *const u8, n: usize) -> &'a [u8] {
+    if n == 0 {
+        &[]
+    } else {
+        slice::from_raw_parts(p, n)
+    }
+}
+
+pub(crate) unsafe fn array<'a, const N: usize>(p: *const u8) -> &'a [u8; N] {
+    &*(p as *const [u8; N])
+}
+
+pub(crate) unsafe fn output(out: *mut u8, data: &[u8]) {
+    if !data.is_empty() {
+        ptr::copy_nonoverlapping(data.as_ptr(), out, data.len());
+    }
+}
+
+/// SHA-256 (FIPS 180-4): writes 32 bytes to `out`.
+#[no_mangle]
+pub unsafe extern "C" fn verissl_sha256(msg: *const u8, msg_len: usize, out: *mut u8) {
+    output(out, &sha256::sha256(input(msg, msg_len)));
+}
+
+/// HMAC-SHA256 (FIPS 198-1): writes 32 bytes to `out`.
+#[no_mangle]
+pub unsafe extern "C" fn verissl_hmac_sha256(
+    key: *const u8,
+    key_len: usize,
+    msg: *const u8,
+    msg_len: usize,
+    out: *mut u8,
+) {
+    output(out, &hmac::hmac_sha256(input(key, key_len), input(msg, msg_len)));
+}
+
+/// HKDF-SHA256 extract (RFC 5869): writes the 32-byte PRK to `out`.
+#[no_mangle]
+pub unsafe extern "C" fn verissl_hkdf_sha256_extract(
+    salt: *const u8,
+    salt_len: usize,
+    ikm: *const u8,
+    ikm_len: usize,
+    out: *mut u8,
+) {
+    output(out, &hkdf::extract(input(salt, salt_len), input(ikm, ikm_len)));
+}
+
+/// HKDF-SHA256 expand (RFC 5869): writes `out_len` bytes. Returns 1, or 0 (writing nothing) when
+/// `out_len` is over 8160.
+#[no_mangle]
+pub unsafe extern "C" fn verissl_hkdf_sha256_expand(
+    prk: *const u8,
+    prk_len: usize,
+    info: *const u8,
+    info_len: usize,
+    out: *mut u8,
+    out_len: usize,
+) -> i32 {
+    if out_len > HKDF_MAX_LEN {
+        return 0;
+    }
+    output(out, &hkdf::expand(input(prk, prk_len), input(info, info_len), out_len));
+    1
+}
+
+/// ChaCha20 (RFC 8439): XORs `len` bytes of key stream, starting at block `counter`, into `out`.
+/// `out` may equal `in`.
+#[no_mangle]
+pub unsafe extern "C" fn verissl_chacha20(
+    key: *const u8,
+    nonce: *const u8,
+    counter: u32,
+    in_: *const u8,
+    len: usize,
+    out: *mut u8,
+) {
+    let ct = chacha20::encrypt(array(key), counter, array(nonce), input(in_, len));
+    output(out, &ct);
+}
+
+/// Poly1305 (RFC 8439): writes the 16-byte tag of `msg` under the one-time `key` (32 bytes).
+#[no_mangle]
+pub unsafe extern "C" fn verissl_poly1305(key: *const u8, msg: *const u8, msg_len: usize, out: *mut u8) {
+    output(out, &poly1305::poly1305(array(key), input(msg, msg_len)));
+}
+
+/// ChaCha20-Poly1305 encryption (RFC 8439): writes `pt_len` bytes of ciphertext to `ct` and the
+/// 16-byte tag to `tag`.
+#[no_mangle]
+pub unsafe extern "C" fn verissl_chacha20_poly1305_seal(
+    key: *const u8,
+    nonce: *const u8,
+    aad: *const u8,
+    aad_len: usize,
+    pt: *const u8,
+    pt_len: usize,
+    ct: *mut u8,
+    tag: *mut u8,
+) {
+    let (c, t) = aead::seal(array(key), array(nonce), input(aad, aad_len), input(pt, pt_len));
+    output(ct, &c);
+    output(tag, &t);
+}
+
+/// ChaCha20-Poly1305 decryption (RFC 8439): returns 1 and writes `ct_len` bytes of plaintext to
+/// `pt`, or returns 0 and writes nothing when the tag does not match.
+#[no_mangle]
+pub unsafe extern "C" fn verissl_chacha20_poly1305_open(
+    key: *const u8,
+    nonce: *const u8,
+    aad: *const u8,
+    aad_len: usize,
+    ct: *const u8,
+    ct_len: usize,
+    tag: *const u8,
+    pt: *mut u8,
+) -> i32 {
+    match aead::open(array(key), array(nonce), input(aad, aad_len), input(ct, ct_len), array(tag)) {
+        Some(p) => {
+            output(pt, &p);
+            1
+        }
+        None => 0,
+    }
+}
+
+/// X25519 (RFC 7748): writes the 32-byte result of `scalar` times the point `u` to `out`.
+#[no_mangle]
+pub unsafe extern "C" fn verissl_x25519(out: *mut u8, scalar: *const u8, u: *const u8) {
+    output(out, &x25519::x25519(array(scalar), array(u)));
+}

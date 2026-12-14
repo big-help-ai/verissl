@@ -1,0 +1,59 @@
+/* C API for verissl: SHA-256, HMAC-SHA256, HKDF-SHA256, ChaCha20, Poly1305, ChaCha20-Poly1305
+ * and X25519, each proven correct in Lean (see the repository README). The C glue in capi/ is
+ * not proven. Inputs of length 0 may be NULL. */
+#ifndef VERISSL_H
+#define VERISSL_H
+
+#include <stddef.h>
+#include <stdint.h>
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+void verissl_sha256(const uint8_t *msg, size_t msg_len, uint8_t out[32]);
+void verissl_hmac_sha256(const uint8_t *key, size_t key_len, const uint8_t *msg, size_t msg_len,
+                         uint8_t out[32]);
+void verissl_hkdf_sha256_extract(const uint8_t *salt, size_t salt_len, const uint8_t *ikm,
+                                 size_t ikm_len, uint8_t out[32]);
+/* Returns 1, or 0 when out_len > 8160. */
+int verissl_hkdf_sha256_expand(const uint8_t *prk, size_t prk_len, const uint8_t *info,
+                               size_t info_len, uint8_t *out, size_t out_len);
+/* out may equal in. */
+void verissl_chacha20(const uint8_t key[32], const uint8_t nonce[12], uint32_t counter,
+                      const uint8_t *in, size_t len, uint8_t *out);
+void verissl_poly1305(const uint8_t key[32], const uint8_t *msg, size_t msg_len, uint8_t out[16]);
+void verissl_chacha20_poly1305_seal(const uint8_t key[32], const uint8_t nonce[12],
+                                    const uint8_t *aad, size_t aad_len, const uint8_t *pt,
+                                    size_t pt_len, uint8_t *ct, uint8_t tag[16]);
+/* Returns 1 and writes ct_len bytes to pt, or 0 (writing nothing) when the tag does not match. */
+int verissl_chacha20_poly1305_open(const uint8_t key[32], const uint8_t nonce[12],
+                                   const uint8_t *aad, size_t aad_len, const uint8_t *ct,
+                                   size_t ct_len, const uint8_t tag[16], uint8_t *pt);
+void verissl_x25519(uint8_t out[32], const uint8_t scalar[32], const uint8_t u[32]);
+
+/* BoringSSL-compatible names (built with the default "compat" feature). The OpenSSL-compatible
+ * SHA256, HMAC and EVP_sha256 are declared by OpenSSL's own <openssl/sha.h>, <openssl/hmac.h>
+ * and <openssl/evp.h>. Only EVP_sha256() is accepted as a digest. */
+#ifndef VERISSL_NO_COMPAT
+typedef struct evp_md_st EVP_MD;
+const EVP_MD *EVP_sha256(void);
+int X25519(uint8_t out_shared_key[32], const uint8_t private_key[32],
+           const uint8_t peer_public_value[32]);
+void X25519_public_from_private(uint8_t out_public_value[32], const uint8_t private_key[32]);
+void CRYPTO_chacha_20(uint8_t *out, const uint8_t *in, size_t in_len, const uint8_t key[32],
+                      const uint8_t nonce[12], uint32_t counter);
+int HKDF(uint8_t *out_key, size_t out_len, const EVP_MD *digest, const uint8_t *secret,
+         size_t secret_len, const uint8_t *salt, size_t salt_len, const uint8_t *info,
+         size_t info_len);
+int HKDF_extract(uint8_t *out_key, size_t *out_len, const EVP_MD *digest, const uint8_t *secret,
+                 size_t secret_len, const uint8_t *salt, size_t salt_len);
+int HKDF_expand(uint8_t *out_key, size_t out_len, const EVP_MD *digest, const uint8_t *prk,
+                size_t prk_len, const uint8_t *info, size_t info_len);
+#endif
+
+#ifdef __cplusplus
+}
+#endif
+
+#endif

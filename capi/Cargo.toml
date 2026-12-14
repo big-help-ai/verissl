@@ -1,0 +1,23 @@
+[package]
+name = "verissl-capi"
+version = "0.1.0"
+edition = "2021"
+description = "C API for verissl, including OpenSSL- and BoringSSL-compatible entry points"
+license = "MIT OR Apache-2.0"
+publish = false
+
+[lib]
+name = "verissl"
+crate-type = ["staticlib", "cdylib"]
+
+[features]
+default = ["compat"]
+# Exports SHA256, HMAC and EVP_sha256 (OpenSSL names) and X25519, CRYPTO_chacha_20 and HKDF
+# (BoringSSL names). Turn it off to link next to a real libcrypto in the same program.
+compat = []
+
+[dependencies]
+verissl = { path = ".." }
+
+[profile.release]
+panic = "abort"

@@ -81,6 +81,7 @@ The build checks that every theorem uses only Lean's three standard axioms (`pro
 | `lean/Verissl/Proofs/X25519.lean` | X25519: clamping, scalar bits, the ladder step and loop, the top-level function |
 | `lean/Verissl/Main.lean` | The headline theorems |
 | `lean/Verissl/Audit.lean` | Fails the build if a theorem picks up `sorry` or extra axioms |
+| `capi/` | The C library and its tests (see "Using it from C") |
 
 ## Running it
 
@@ -96,6 +97,19 @@ The toolchain pins live in `scripts/toolchain.env` and `lean/lakefile.lean` and 
 
 Changing the Rust breaks the proofs: turning `rotate_right(13)` into `rotate_right(12)` in `big_sigma0` makes the build fail at `big_sigma0.spec`, and hashing keys of exactly 64 bytes (`key.len() >= B` instead of `>`) makes it fail at `key_block.spec`. In ChaCha20, a rotation of 11 instead of 12 fails `quarter_round.spec`, and an off-by-one block counter fails the encryption proof. In Poly1305, folding 2¹³⁰ back in as 4 instead of 5 fails `mul.spec`. In the AEAD, swapping the two length fields of the Poly1305 input fails `mac_data.spec`. In X25519, a24 = 121666 instead of 121665 fails `ladder_step.spec`.
 
+## Using it from C
+
+`capi/` builds `libverissl.a` and `libverissl.dylib` (or `.so`) with `cargo build --release` in that folder. `capi/include/verissl.h` declares `verissl_sha256`, `verissl_hmac_sha256`, `verissl_hkdf_sha256_extract`/`_expand`, `verissl_chacha20`, `verissl_poly1305`, `verissl_chacha20_poly1305_seal`/`_open` and `verissl_x25519`.
+
+With the default `compat` feature it also exports the same functions under the names other libraries use, so existing C code can link against verissl without changes:
+
+- OpenSSL: `SHA256`, `HMAC` and `EVP_sha256` (only SHA-256 is accepted as the digest).
+- BoringSSL: `X25519`, `X25519_public_from_private`, `CRYPTO_chacha_20`, `HKDF`, `HKDF_extract` and `HKDF_expand`.
+
+`capi/test.sh` (part of `scripts/check.sh`) runs the RFC vectors through the C API. It also builds `capi/tests/openssl_dropin.c`, a program written only against OpenSSL's headers, twice: once linked to OpenSSL's libcrypto and once linked to verissl alone. It checks that the two builds print the same digests and MACs. Build without `compat` (`--no-default-features`) to link verissl next to a real libcrypto in one program.
+
+This is the easy part of drop-in compatibility. OpenSSL's main interfaces (`EVP_DigestInit`/`Update`/`Final`, `EVP_EncryptUpdate`, `EVP_PKEY`, `SSL_CTX` and the rest) are not provided, so most programs that use OpenSSL cannot switch yet. The C glue in `capi/` only converts pointers and calls the proven Rust functions, and it is not itself proven.
+
 ## Not done
 
-TLS itself (handshake state machine, key schedule, record layer, certificate parsing), streaming (update/finish) APIs, AES, other curves and signatures, an OpenSSL-compatible C API, performance work, and any claim about side channels. The code avoids secret-dependent branches in the AEAD tag check, the Poly1305 reduction and the X25519 ladder and reduction, but constant-time execution is not proven.
+TLS itself (handshake state machine, key schedule, record layer, certificate parsing), streaming (update/finish) APIs, AES, other curves and signatures, OpenSSL's EVP and SSL interfaces, performance work, and any claim about side channels. The code avoids secret-dependent branches in the AEAD tag check, the Poly1305 reduction and the X25519 ladder and reduction, but constant-time execution is not proven.
