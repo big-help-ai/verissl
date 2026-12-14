@@ -7,300 +7,301 @@
 <meta name="description" content="An open-source effort to build TLS cryptography in Rust that is proven correct in Lean, so existing programs can use it. Contributors welcome.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,500..800&family=Instrument+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
 <style>
-  /* Layout: a verified document. A narrow gutter of section labels beside one text column;
-     theorems are rows that end in a QED mark; the one bold element is the meter of 267 cells. */
+  /* Plain documentation look: white page, Inter, a left sidebar of sections, one text column. */
   :root {
-    --paper: #f4f6f7;
-    --ink: #111820;
-    --muted: #586473;
-    --rule: #d6dde4;
-    --well: #e8edf1;
-    --proof: #0b7a52;
-    --proof-soft: #d5ece2;
-    --rust: #a4461c;
-    --display: "Bricolage Grotesque", "Avenir Next Condensed", "Arial Narrow", sans-serif;
-    --body: "Instrument Sans", -apple-system, "Segoe UI", Helvetica, Arial, sans-serif;
+    --bg: #ffffff;
+    --ink: #0f1117;
+    --text: #3f4651;
+    --muted: #6b7280;
+    --rule: #e5e7eb;
+    --soft: #f4f5f7;
+    --pill: #ececee;
+    --proof: #16a34a;
+    --proof-ink: #15803d;
+    --proof-soft: #dcfce7;
+    --kw: #b4441b;
+    --sans: "Inter", -apple-system, "Segoe UI", Helvetica, Arial, sans-serif;
     --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
     color-scheme: light;
   }
   @media (prefers-color-scheme: dark) {
     :root:not([data-theme="light"]) {
-      --paper: #0e1216; --ink: #e6ebf0; --muted: #96a1af; --rule: #25303a; --well: #151b21;
-      --proof: #45c28b; --proof-soft: #12352a; --rust: #e8875a; color-scheme: dark;
+      --bg: #0b0c0f; --ink: #f3f4f6; --text: #c4c8cf; --muted: #8b919b; --rule: #24262c;
+      --soft: #15171b; --pill: #1f2126; --proof: #22c55e; --proof-ink: #4ade80; --proof-soft: #0f2f1c;
+      --kw: #f0915f; color-scheme: dark;
     }
   }
   :root[data-theme="dark"] {
-    --paper: #0e1216; --ink: #e6ebf0; --muted: #96a1af; --rule: #25303a; --well: #151b21;
-    --proof: #45c28b; --proof-soft: #12352a; --rust: #e8875a; color-scheme: dark;
+    --bg: #0b0c0f; --ink: #f3f4f6; --text: #c4c8cf; --muted: #8b919b; --rule: #24262c;
+    --soft: #15171b; --pill: #1f2126; --proof: #22c55e; --proof-ink: #4ade80; --proof-soft: #0f2f1c;
+    --kw: #f0915f; color-scheme: dark;
   }
 
   * { box-sizing: border-box; }
-  body {
-    margin: 0; background: var(--paper); color: var(--ink);
-    font: 17px/1.6 var(--body);
-    padding-left: max(20px, env(safe-area-inset-left, 0px));
-    padding-right: max(20px, env(safe-area-inset-right, 0px));
-  }
-  .page { max-width: 1060px; margin: 0 auto; padding-block: 48px 72px; }
-  a { color: var(--proof); text-underline-offset: 3px; }
-  a:focus-visible { outline: 2px solid var(--proof); outline-offset: 3px; border-radius: 3px; }
-  code, pre, .mono { font-family: var(--mono); }
-  code { font-size: 0.88em; background: var(--well); padding: 1px 5px; border-radius: 4px; }
+  html { scroll-padding-top: 84px; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.75 var(--sans); -webkit-font-smoothing: antialiased; }
+  a { color: var(--ink); font-weight: 600; text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: 3px; }
+  a:focus-visible { outline: 2px solid var(--proof); outline-offset: 2px; border-radius: 4px; }
+  code, pre { font-family: var(--mono); }
+  code { font-size: 0.86em; color: var(--ink); background: var(--soft); border: 1px solid var(--rule); padding: 1px 5px; border-radius: 6px; }
+  strong, b { color: var(--ink); font-weight: 600; }
 
-  /* top line */
-  .topline { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 12px; font-family: var(--mono); font-size: 13px; color: var(--muted); padding-bottom: 14px; border-bottom: 1px solid var(--rule); }
-  .topline nav { display: flex; gap: 18px; }
-  .topline a { color: var(--muted); text-decoration: none; }
-  .topline a:hover { color: var(--ink); }
+  /* banner + header */
+  .banner { background: #0a0a0a; color: #fafafa; text-align: center; font-size: 14px; padding: 9px 16px; }
+  .banner a { color: #fafafa; font-weight: 500; }
+  header.top { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 10; background: color-mix(in srgb, var(--bg) 92%, transparent); backdrop-filter: blur(8px); border-bottom: 1px solid var(--rule); }
+  .top-inner { max-width: 1280px; margin: 0 auto; padding: 0 max(16px, env(safe-area-inset-right, 0px)) 0 max(16px, env(safe-area-inset-left, 0px)); height: 62px; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+  .logo { display: flex; align-items: center; gap: 9px; color: var(--ink); text-decoration: none; font-weight: 600; font-size: 15px; }
+  .logo svg { width: 22px; height: 22px; }
+  .top nav { display: flex; gap: 22px; }
+  .top nav a { color: var(--text); font-weight: 500; font-size: 14.5px; text-decoration: none; }
+  .top nav a:hover { color: var(--ink); }
 
-  /* hero */
-  .hero { padding-block: 56px 40px; display: grid; gap: 28px; }
-  .wordmark { font-family: var(--mono); font-size: 15px; font-weight: 500; color: var(--proof); letter-spacing: 0.02em; }
-  h1 {
-    font-family: var(--display); font-weight: 750; font-stretch: 80%;
-    font-size: clamp(48px, 8.4vw, 104px); line-height: 0.94; letter-spacing: -0.02em;
-    margin: 0; max-width: 11ch; text-wrap: balance;
-  }
-  .lead { font-size: 21px; line-height: 1.5; color: var(--muted); max-width: 40em; margin: 0; }
-  .lead strong { color: var(--ink); font-weight: 600; }
-  .actions { display: flex; flex-wrap: wrap; gap: 12px; }
-  .btn { font-weight: 600; font-size: 16px; text-decoration: none; padding: 11px 18px; border-radius: 8px; border: 1.5px solid var(--ink); color: var(--ink); }
-  .btn.go { background: var(--ink); color: var(--paper); }
-  .btn:hover { border-color: var(--proof); }
-  .btn.go:hover { background: var(--proof); border-color: var(--proof); }
+  /* layout */
+  .shell { max-width: 1280px; margin: 0 auto; padding: 0 16px; display: grid; grid-template-columns: 248px minmax(0, 1fr); gap: 56px; }
+  aside.side { position: sticky; top: 63px; align-self: start; height: calc(100vh - 63px); overflow-y: auto; padding: 32px 0 40px; }
+  .side h4 { margin: 0 0 6px; padding: 0 12px; font-size: 14px; font-weight: 600; color: var(--ink); }
+  .side ul { list-style: none; margin: 0 0 26px; padding: 0; }
+  .side a { display: block; padding: 6px 12px; border-radius: 10px; font-size: 14px; font-weight: 400; color: var(--text); text-decoration: none; line-height: 1.4; }
+  .side a:hover { color: var(--ink); }
+  .side a.active { background: var(--pill); color: var(--ink); font-weight: 500; }
+  main { max-width: 760px; padding: 36px 0 80px; min-width: 0; }
 
-  .theorem { background: var(--well); border-radius: 10px; overflow: hidden; }
-  .theorem pre { margin: 0; padding: 20px 22px; overflow-x: auto; font-size: 14.5px; line-height: 1.65; }
-  .theorem .kw { color: var(--rust); font-weight: 500; }
-  .theorem .nm { color: var(--proof); font-weight: 500; }
-  .theorem .cm { color: var(--muted); }
-  .kernel { display: flex; flex-wrap: wrap; gap: 6px 18px; padding: 11px 22px; border-top: 1px solid var(--rule); font-family: var(--mono); font-size: 13px; color: var(--muted); }
-  .kernel b { color: var(--proof); font-weight: 500; }
+  .eyebrow { font-size: 14px; font-weight: 600; color: var(--ink); margin: 0 0 6px; }
+  h1 { font-size: 34px; line-height: 1.2; font-weight: 600; letter-spacing: -0.02em; color: var(--ink); margin: 0 0 18px; text-wrap: balance; }
+  h2 { font-size: 24px; line-height: 1.3; font-weight: 600; letter-spacing: -0.01em; color: var(--ink); margin: 0 0 14px; text-wrap: balance; }
+  section { padding-top: 44px; }
+  p { margin: 0 0 16px; }
+  .lead { font-size: 17px; }
+  .note { font-size: 14.5px; color: var(--muted); }
+  ul.plain { padding-left: 22px; margin: 0 0 16px; } ul.plain li { margin-bottom: 6px; } ul.plain li::marker { color: var(--muted); }
 
-  /* sections */
-  section { display: grid; grid-template-columns: 170px minmax(0, 1fr); gap: 32px; padding-block: 44px; border-top: 1px solid var(--rule); }
-  .label { font-family: var(--mono); font-size: 13px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); padding-top: 8px; }
-  h2 { font-family: var(--display); font-weight: 700; font-stretch: 85%; font-size: clamp(30px, 4vw, 42px); line-height: 1.05; letter-spacing: -0.01em; margin: 0 0 16px; text-wrap: balance; }
-  .body > p, .body > ul.plain { max-width: 64ch; }
-  .issues, .road { max-width: 780px; }
-  p { margin: 0 0 14px; }
-  .aside { font-size: 15px; color: var(--muted); }
+  .actions { display: flex; flex-wrap: wrap; gap: 10px; margin: 22px 0 28px; }
+  .btn { font-size: 14px; font-weight: 500; text-decoration: none; padding: 8px 16px; border-radius: 999px; border: 1px solid var(--rule); color: var(--ink); }
+  .btn:hover { background: var(--soft); }
+  .btn.go { background: var(--ink); border-color: var(--ink); color: var(--bg); }
+  .btn.go:hover { opacity: 0.88; }
 
-  /* meter */
-  .meter-figure { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; margin: 0 0 14px; }
-  .meter-pct { font-family: var(--display); font-weight: 750; font-stretch: 80%; font-size: clamp(56px, 9vw, 92px); line-height: 0.9; color: var(--proof); font-variant-numeric: tabular-nums; }
-  .meter-of { font-size: 18px; color: var(--muted); }
-  .meter { display: grid; grid-template-columns: repeat(auto-fill, minmax(11px, 1fr)); gap: 3px; margin-bottom: 12px; }
-  .meter i { display: block; aspect-ratio: 1; border-radius: 2px; background: var(--rule); }
+  /* framed blocks (code, theorem, meter) */
+  .frame { border: 1px solid var(--rule); border-radius: 14px; padding: 5px; background: var(--soft); margin: 0 0 20px; }
+  .frame > .in { background: var(--bg); border: 1px solid var(--rule); border-radius: 10px; overflow: hidden; }
+  .frame pre { margin: 0; padding: 18px 20px; overflow-x: auto; font-size: 13.5px; line-height: 1.7; color: var(--ink); }
+  .kw { color: var(--kw); } .nm { color: var(--proof-ink); font-weight: 500; } .cm { color: var(--muted); }
+  .kernel { display: flex; flex-wrap: wrap; gap: 4px 18px; padding: 8px 20px; border-top: 1px solid var(--rule); font-size: 13px; color: var(--muted); }
+  .kernel b { color: var(--proof-ink); }
+
+  /* meter (generated by scripts/progress.py) */
+  .meter-box { padding: 20px 20px 8px; }
+  .meter-figure { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px; margin: 0 0 14px; }
+  .meter-pct { font-size: 40px; font-weight: 700; letter-spacing: -0.03em; line-height: 1; color: var(--ink); font-variant-numeric: tabular-nums; }
+  .meter-of { font-size: 15px; color: var(--muted); }
+  .meter { display: grid; grid-template-columns: repeat(auto-fill, minmax(10px, 1fr)); gap: 3px; margin-bottom: 14px; }
+  .meter i { display: block; aspect-ratio: 1; border-radius: 2px; background: var(--pill); }
   .meter i.on { background: var(--proof); }
-  .meter-names { font-family: var(--mono); font-size: 13px; color: var(--muted); margin: 0 0 16px; }
-
-  /* timeline */
-  .day { list-style: none; margin: 18px 0; padding: 0; display: grid; gap: 0; max-width: 640px; }
-  .day li { display: grid; grid-template-columns: 64px 18px minmax(0, 1fr); align-items: baseline; padding-block: 5px; }
-  .day time { font-family: var(--mono); font-size: 14px; color: var(--muted); font-variant-numeric: tabular-nums; }
-  .day .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--rule); align-self: center; }
-  .day li.win .dot { background: var(--proof); }
-  .day li.win span:last-child { font-weight: 600; }
+  .meter-names { font-family: var(--mono); font-size: 12.5px; color: var(--muted); margin: 0 0 12px; }
 
   /* theorems */
-  .thms { width: 100%; border-collapse: collapse; }
-  .thms td { padding: 12px 10px 12px 0; border-bottom: 1px solid var(--rule); vertical-align: baseline; }
-  .thms tr:first-child td { border-top: 1px solid var(--rule); }
-  .thms .alg { font-weight: 600; }
-  .thms .name { font-family: var(--mono); font-size: 13.5px; color: var(--muted); }
-  .thms .std { font-family: var(--mono); font-size: 13.5px; white-space: nowrap; }
-  .thms .cond { color: var(--muted); font-size: 15px; }
-  .thms .qed { color: var(--proof); text-align: right; padding-right: 0; font-size: 20px; line-height: 1; }
-  .scroll { overflow-x: auto; }
+  .scroll { overflow-x: auto; margin: 0 0 16px; border: 1px solid var(--rule); border-radius: 12px; }
+  .thms { width: 100%; border-collapse: collapse; font-size: 14.5px; }
+  .thms th { text-align: left; font-weight: 600; color: var(--ink); font-size: 13px; padding: 10px 14px; background: var(--soft); border-bottom: 1px solid var(--rule); }
+  .thms td { padding: 10px 14px; border-bottom: 1px solid var(--rule); vertical-align: baseline; }
+  .thms tr:last-child td { border-bottom: 0; }
+  .thms .alg { font-weight: 600; color: var(--ink); white-space: nowrap; }
+  .thms .name { font-family: var(--mono); font-size: 12.5px; color: var(--muted); }
+  .thms .std { white-space: nowrap; }
+  .thms .cond { color: var(--muted); }
+  .thms .qed { color: var(--proof); text-align: right; }
 
-  .pipe { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; font-family: var(--mono); font-size: 15px; margin: 4px 0 20px; }
-  .pipe span { padding: 6px 11px; border: 1px solid var(--rule); border-radius: 6px; }
-  .pipe .r { color: var(--rust); } .pipe .l { color: var(--proof); }
+  .pipe { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; font-family: var(--mono); font-size: 13.5px; margin: 4px 0 20px; }
+  .pipe span { padding: 5px 10px; border: 1px solid var(--rule); border-radius: 8px; color: var(--ink); background: var(--soft); }
   .pipe em { font-style: normal; color: var(--muted); }
-  ul.plain { padding-left: 20px; margin: 0 0 14px; } ul.plain li { margin-bottom: 6px; }
 
+  /* roadmap */
+  .road { list-style: none; margin: 8px 0 0; padding: 0; }
+  .road li { display: grid; grid-template-columns: 70px minmax(0, 1fr); gap: 14px; padding-block: 14px; border-bottom: 1px solid var(--rule); }
+  .road li:last-child { border-bottom: 0; }
+  .road .st { justify-self: start; font-size: 12px; font-weight: 500; padding: 1px 9px; border-radius: 999px; background: var(--pill); color: var(--text); height: fit-content; margin-top: 3px; }
+  .road li.done .st { background: var(--proof-soft); color: var(--proof-ink); }
+  .road p { margin: 2px 0 0; font-size: 15px; }
 
-  /* roadmap: a real sequence of stages */
-  .road { list-style: none; margin: 18px 0 0; padding: 0; display: grid; gap: 0; }
-  .road li { display: grid; grid-template-columns: 72px minmax(0, 1fr); gap: 16px; padding-block: 14px; border-bottom: 1px solid var(--rule); }
-  .road li:first-child { border-top: 1px solid var(--rule); }
-  .road .st { font-family: var(--mono); font-size: 12px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); padding-top: 3px; }
-  .road li.done .st { color: var(--proof); }
-  .road b { font-weight: 600; }
-  .road p { margin: 2px 0 0; color: var(--muted); font-size: 15px; max-width: 64ch; }
+  /* issue cards */
+  .cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin: 8px 0 0; padding: 0; list-style: none; }
+  .cards a { display: block; height: 100%; padding: 18px 20px; border: 1px solid var(--rule); border-radius: 14px; text-decoration: none; font-weight: 400; color: var(--text); transition: border-color .15s; }
+  .cards a:hover { border-color: var(--ink); }
+  .cards .n { font-family: var(--mono); font-size: 12.5px; color: var(--muted); }
+  .cards .t { display: block; font-weight: 600; color: var(--ink); margin: 6px 0 4px; line-height: 1.4; }
+  .cards .d { display: block; font-size: 14.5px; line-height: 1.6; }
+  .tag { display: inline-block; margin-left: 6px; font-size: 12px; font-weight: 500; padding: 0 8px; border-radius: 999px; background: var(--pill); color: var(--text); }
+  .tag.easy { background: var(--proof-soft); color: var(--proof-ink); }
 
-  /* issues */
-  .issues { list-style: none; margin: 8px 0 0; padding: 0; }
-  .issues li { border-bottom: 1px solid var(--rule); }
-  .issues li:first-child { border-top: 1px solid var(--rule); }
-  .issues a { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; gap: 4px 14px; align-items: baseline; padding-block: 14px; text-decoration: none; color: var(--ink); }
-  .issues a:hover .t { color: var(--proof); }
-  .issues .n { font-family: var(--mono); font-size: 14px; color: var(--muted); }
-  .issues .t { font-weight: 600; }
-  .issues .d { grid-column: 2; color: var(--muted); font-size: 15px; }
-  .issues .tag { font-family: var(--mono); font-size: 12px; text-transform: uppercase; letter-spacing: 0.06em; white-space: nowrap; padding: 2px 8px; border-radius: 4px; border: 1px solid var(--rule); color: var(--muted); }
-  .issues .tag.easy { background: var(--proof-soft); border-color: transparent; color: var(--proof); }
+  /* timeline */
+  .day { list-style: none; margin: 4px 0 18px; padding: 0; }
+  .day li { display: grid; grid-template-columns: 56px 16px minmax(0, 1fr); align-items: baseline; padding-block: 3px; font-size: 15px; }
+  .day time { font-family: var(--mono); font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .day .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--rule); align-self: center; }
+  .day li.win .dot { background: var(--proof); }
+  .day li.win span:last-child { color: var(--ink); font-weight: 500; }
 
-  pre.cmd { background: var(--well); border-radius: 10px; padding: 16px 20px; overflow-x: auto; font-size: 14px; line-height: 1.6; margin: 0 0 16px; }
-  pre.cmd .cm { color: var(--muted); }
+  footer { border-top: 1px solid var(--rule); margin-top: 64px; padding-top: 20px; font-size: 14px; color: var(--muted); display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px; }
+  footer a { font-weight: 500; }
 
-  footer { border-top: 1px solid var(--rule); padding-top: 18px; font-size: 14px; color: var(--muted); display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px; }
-
-  @media (max-width: 760px) {
-    section { grid-template-columns: 1fr; gap: 10px; padding-block: 36px; }
-    .label { padding-top: 0; }
-    .hero { padding-block: 40px 32px; }
-    .issues a { grid-template-columns: 36px minmax(0, 1fr); }
-    .issues .tag { grid-column: 2; justify-self: start; }
-    .thms .name { display: block; }
+  @media (max-width: 900px) {
+    .shell { grid-template-columns: minmax(0, 1fr); gap: 0; }
+    aside.side { display: none; }
+    main { padding-top: 28px; }
   }
-  @media (prefers-reduced-motion: no-preference) {
-    .meter i.on { animation: lit 900ms ease-out both; }
-    @keyframes lit { from { background: var(--rule); } }
+  @media (max-width: 640px) {
+    .top nav { gap: 14px; }
+    .top nav a.wide { display: none; }
+    h1 { font-size: 28px; }
+    .cards { grid-template-columns: minmax(0, 1fr); }
+    .thms .name { display: block; }
   }
 </style>
 </head>
 <body>
-<div class="page">
 
-<div class="topline">
-  <nav><a href="#roadmap">Roadmap</a><a href="https://github.com/big-help-ai/verissl/issues">Issues</a><a href="https://github.com/big-help-ai/verissl">GitHub</a></nav>
-</div>
+<div class="banner">verissl is looking for contributors. <a href="#help">Pick an issue</a>.</div>
 
-<header class="hero">
-  <div class="wordmark">verissl</div>
-  <h1>Cryptography with the proof attached.</h1>
+<header class="top">
+  <div class="top-inner">
+    <a class="logo" href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-3 8.2-7 10-4-1.8-7-5.5-7-10V6l7-3z"/><path d="M8.8 12.2l2.2 2.2 4.2-4.4"/></svg>verissl</a>
+    <nav><a class="wide" href="#roadmap">Roadmap</a><a href="https://github.com/big-help-ai/verissl/issues">Issues</a><a href="https://github.com/big-help-ai/verissl">GitHub</a></nav>
+  </div>
+</header>
+
+<div class="shell">
+<aside class="side" aria-label="Sections">
+  <h4>Get started</h4>
+  <ul><li><a href="#overview">Overview</a></li><li><a href="#build">Run the proofs</a></li></ul>
+  <h4>Status</h4>
+  <ul><li><a href="#progress">Progress</a></li><li><a href="#theorems">Theorems</a></li><li><a href="#method">How a proof gets made</a></li></ul>
+  <h4>Contribute</h4>
+  <ul><li><a href="#roadmap">Roadmap</a></li><li><a href="#help">Pick an issue</a></li></ul>
+  <h4>About</h4>
+  <ul><li><a href="#history">How it started</a></li></ul>
+</aside>
+
+<main>
+
+<section id="overview" style="padding-top:0">
+  <p class="eyebrow">Overview</p>
+  <h1>Cryptography with the proof attached</h1>
   <p class="lead">verissl is the crypto core of a TLS 1.3 cipher suite, written in Rust and <strong>proven in Lean to match its RFC for every possible input.</strong> The proofs are about the Rust code that runs, not a model of it. We're looking for people to take it further.</p>
   <div class="actions">
     <a class="btn go" href="#help">Pick an issue</a>
     <a class="btn" href="https://github.com/big-help-ai/verissl">Read the source</a>
   </div>
-  <div class="theorem">
+  <div class="frame"><div class="in">
 <pre><span class="kw">theorem</span> <span class="nm">x25519_correct</span> (k u : Array U8 32#usize) :
     ∃ out, x25519.x25519 k u = ok out ∧
       out.val.map (·.bv) = Spec.X25519.x25519 (k.val.map (·.bv)) (u.val.map (·.bv))</pre>
     <div class="kernel"><span><b>✓</b> checked by Lean's kernel</span><span>axioms: propext, Classical.choice, Quot.sound</span><span>sorry: 0</span></div>
-  </div>
-</header>
+  </div></div>
+</section>
 
-<section>
-  <div class="label">Progress</div>
-  <div class="body">
+<section id="progress">
+  <h2>Progress</h2>
+  <div class="frame"><div class="in meter-box">
 <!-- progress:start -->
 <p class="meter-figure"><span class="meter-pct">2.2%</span> <span class="meter-of">of OpenSSL's algorithms proven: 6 of 267</span></p>
 <div class="meter" role="img" aria-label="6 of 267 OpenSSL algorithms proven"><i title="NULL"></i><i title="SHA-512/256"></i><i title="SHA-224"></i><i title="SHA-1"></i><i title="SHA3-224"></i><i title="SHA3-384"></i><i title="RIPEMD"></i><i title="SHA-512"></i><i title="SHA-512/224"></i><i title="SHAKE-256"></i><i title="SHA-384"></i><i title="SM3"></i><i title="SHA3-256"></i><i title="MD5"></i><i title="BLAKE2S-256"></i><i class="on" title="SHA-256"></i><i title="BLAKE2B-512"></i><i title="MD5-SHA1"></i><i title="SHAKE-128"></i><i title="SHA-256/192"></i><i title="KECCAK-224"></i><i title="KECCAK-256"></i><i title="KECCAK-384"></i><i title="KECCAK-512"></i><i title="KECCAK-KMAC-128"></i><i title="KECCAK-KMAC-256"></i><i title="SHA3-512"></i><i class="on" title="ChaCha20-Poly1305"></i><i title="AES-128-CFB"></i><i title="ARIA-192-CCM"></i><i title="ARIA-128-ECB"></i><i title="DES-EDE3-CFB"></i><i title="AES-128-CBC"></i><i title="AES-192-CFB"></i><i title="CAMELLIA-128-CBC"></i><i title="CAMELLIA-256-CBC"></i><i title="ARIA-192-GCM"></i><i title="AES-256-CBC"></i><i title="AES-192-WRAP-PAD"></i><i title="ARIA-256-GCM"></i><i title="AES-256-XTS"></i><i title="AES-128-WRAP-PAD"></i><i title="DES3-WRAP"></i><i title="AES-256-WRAP-PAD"></i><i title="SM4-OFB"></i><i title="AES-192-WRAP"></i><i title="AES-256-ECB"></i><i title="CAMELLIA-256-CTR"></i><i title="ARIA-128-CBC"></i><i title="aes-128-gcm"></i><i title="CAMELLIA-256-ECB"></i><i title="AES-256-CFB"></i><i title="SM4-CFB"></i><i title="CAMELLIA-128-CFB"></i><i title="ARIA-256-CCM"></i><i title="ARIA-256-OFB"></i><i title="aes-256-gcm"></i><i title="CAMELLIA-128-CTR"></i><i title="AES-192-OFB"></i><i title="SM4-ECB"></i><i title="aes-128-ccm"></i><i title="aes-256-ccm"></i><i title="ARIA-192-CBC"></i><i title="AES-256-WRAP"></i><i title="ARIA-256-CTR"></i><i title="ARIA-128-CFB"></i><i title="ARIA-128-GCM"></i><i title="ARIA-192-ECB"></i><i title="aes-192-gcm"></i><i title="CAMELLIA-192-CTR"></i><i title="CAMELLIA-256-OFB"></i><i title="SM4"></i><i title="ARIA-128-CCM"></i><i title="AES-192-CBC"></i><i title="aes-192-ccm"></i><i title="DES-EDE"></i><i title="ARIA-256-ECB"></i><i title="AES-128-XTS"></i><i title="AES-128-WRAP"></i><i title="AES-128-OFB"></i><i title="CAMELLIA-128-OFB"></i><i title="CAMELLIA-128-ECB"></i><i title="DES-EDE3-CBC"></i><i title="CAMELLIA-256-CFB"></i><i title="ARIA-192-CTR"></i><i title="CAMELLIA-192-OFB"></i><i title="CAMELLIA-192-CFB"></i><i title="ARIA-192-OFB"></i><i title="ARIA-256-CFB"></i><i title="AES-128-ECB"></i><i title="ARIA-192-CFB"></i><i title="SM4-CTR"></i><i title="AES-256-OFB"></i><i title="ARIA-128-OFB"></i><i title="CAMELLIA-192-CBC"></i><i title="CAMELLIA-192-ECB"></i><i title="ARIA-128-CTR"></i><i title="AES-192-ECB"></i><i title="NULL"></i><i title="AES-128-CBC-CTS"></i><i title="AES-192-CBC-CTS"></i><i title="AES-256-CBC-CTS"></i><i title="AES-256-CFB1"></i><i title="AES-192-CFB1"></i><i title="AES-128-CFB1"></i><i title="AES-256-CFB8"></i><i title="AES-192-CFB8"></i><i title="AES-128-CFB8"></i><i title="AES-256-CTR"></i><i title="AES-192-CTR"></i><i title="AES-128-CTR"></i><i title="AES-256-OCB"></i><i title="AES-192-OCB"></i><i title="AES-128-OCB"></i><i title="AES-128-SIV"></i><i title="AES-192-SIV"></i><i title="AES-256-SIV"></i><i title="AES-128-GCM-SIV"></i><i title="AES-192-GCM-SIV"></i><i title="AES-256-GCM-SIV"></i><i title="AES-256-WRAP-INV"></i><i title="AES-192-WRAP-INV"></i><i title="AES-128-WRAP-INV"></i><i title="AES-256-WRAP-PAD-INV"></i><i title="AES-192-WRAP-PAD-INV"></i><i title="AES-128-WRAP-PAD-INV"></i><i title="AES-128-CBC-HMAC-SHA1-ETM"></i><i title="AES-192-CBC-HMAC-SHA1-ETM"></i><i title="AES-256-CBC-HMAC-SHA1-ETM"></i><i title="AES-128-CBC-HMAC-SHA256-ETM"></i><i title="AES-192-CBC-HMAC-SHA256-ETM"></i><i title="AES-256-CBC-HMAC-SHA256-ETM"></i><i title="AES-128-CBC-HMAC-SHA512-ETM"></i><i title="AES-192-CBC-HMAC-SHA512-ETM"></i><i title="AES-256-CBC-HMAC-SHA512-ETM"></i><i title="ARIA-256-CFB1"></i><i title="ARIA-192-CFB1"></i><i title="ARIA-128-CFB1"></i><i title="ARIA-256-CFB8"></i><i title="ARIA-192-CFB8"></i><i title="ARIA-128-CFB8"></i><i title="CAMELLIA-128-CBC-CTS"></i><i title="CAMELLIA-192-CBC-CTS"></i><i title="CAMELLIA-256-CBC-CTS"></i><i title="CAMELLIA-256-CFB1"></i><i title="CAMELLIA-192-CFB1"></i><i title="CAMELLIA-128-CFB1"></i><i title="CAMELLIA-256-CFB8"></i><i title="CAMELLIA-192-CFB8"></i><i title="CAMELLIA-128-CFB8"></i><i title="DES-EDE3"></i><i title="DES-EDE3-OFB"></i><i title="DES-EDE3-CFB8"></i><i title="DES-EDE3-CFB1"></i><i title="DES-EDE-CBC"></i><i title="DES-EDE-OFB"></i><i title="DES-EDE-CFB"></i><i title="SM4-GCM"></i><i title="SM4-CCM"></i><i title="SM4-XTS"></i><i class="on" title="ChaCha20"></i><i title="ARIA-256-CBC"></i><i class="on" title="POLY1305"></i><i title="BLAKE2SMAC"></i><i title="CMAC"></i><i title="GMAC"></i><i title="HMAC"></i><i title="KMAC-128"></i><i title="KMAC-256"></i><i title="SIPHASH"></i><i title="BLAKE2BMAC"></i><i title="ARGON2ID"></i><i class="on" title="HKDF-SHA256"></i><i title="HKDF-SHA384"></i><i title="HKDF-SHA512"></i><i title="TLS13-KDF"></i><i title="SSKDF"></i><i title="PBKDF2"></i><i title="PKCS12KDF"></i><i title="SSHKDF"></i><i title="X942KDF-CONCAT"></i><i title="TLS1-PRF"></i><i title="KBKDF"></i><i title="X942KDF"></i><i title="id-scrypt"></i><i title="KRB5KDF"></i><i title="HMAC-DRBG-KDF"></i><i title="ARGON2I"></i><i title="ARGON2D"></i><i title="HKDF"></i><i title="DH"></i><i class="on" title="X25519"></i><i title="X448"></i><i title="ECDH"></i><i title="TLS1-PRF"></i><i title="HKDF"></i><i title="id-scrypt"></i><i title="id-slh-dsa-shake-256f"></i><i title="DSA"></i><i title="DSA-SHA"></i><i title="ED25519"></i><i title="ED448"></i><i title="SM2"></i><i title="DSA-SHA2-224"></i><i title="DSA-SHA2-256"></i><i title="DSA-SHA2-384"></i><i title="DSA-SHA2-512"></i><i title="DSA-SHA3-224"></i><i title="DSA-SHA3-256"></i><i title="DSA-SHA3-384"></i><i title="DSA-SHA3-512"></i><i title="ripemd160WithRSA"></i><i title="RSA-SHA-1"></i><i title="RSA-SHA2-224"></i><i title="RSA-SHA2-256"></i><i title="RSA-SHA2-384"></i><i title="RSA-SHA2-512"></i><i title="RSA-SHA2-512/224"></i><i title="RSA-SHA2-512/256"></i><i title="id-rsassa-pkcs1-v1_5-with-sha3-224"></i><i title="id-rsassa-pkcs1-v1_5-with-sha3-256"></i><i title="id-rsassa-pkcs1-v1_5-with-sha3-384"></i><i title="id-rsassa-pkcs1-v1_5-with-sha3-512"></i><i title="RSA-SM3"></i><i title="ED25519ph"></i><i title="ED25519ctx"></i><i title="ED448ph"></i><i title="ECDSA"></i><i title="ECDSA-SHA-1"></i><i title="ECDSA-SHA2-224"></i><i title="ECDSA-SHA2-256"></i><i title="ECDSA-SHA2-384"></i><i title="ECDSA-SHA2-512"></i><i title="ECDSA-SHA3-224"></i><i title="ECDSA-SHA3-256"></i><i title="ECDSA-SHA3-384"></i><i title="ECDSA-SHA3-512"></i><i title="id-ml-dsa-44"></i><i title="id-ml-dsa-65"></i><i title="id-ml-dsa-87"></i><i title="HMAC"></i><i title="SIPHASH"></i><i title="POLY1305"></i><i title="CMAC"></i><i title="id-slh-dsa-sha2-128s"></i><i title="id-slh-dsa-sha2-128f"></i><i title="id-slh-dsa-sha2-192s"></i><i title="id-slh-dsa-sha2-192f"></i><i title="id-slh-dsa-sha2-256s"></i><i title="id-slh-dsa-sha2-256f"></i><i title="id-slh-dsa-shake-128s"></i><i title="id-slh-dsa-shake-128f"></i><i title="id-slh-dsa-shake-192s"></i><i title="id-slh-dsa-shake-192f"></i><i title="id-slh-dsa-shake-256s"></i><i title="RSA"></i><i title="SecP384r1MLKEM1024"></i><i title="EC"></i><i title="X25519"></i><i title="X448"></i><i title="id-alg-ml-kem-512"></i><i title="id-alg-ml-kem-768"></i><i title="id-alg-ml-kem-1024"></i><i title="X25519MLKEM768"></i><i title="X448MLKEM1024"></i><i title="SecP256r1MLKEM768"></i><i title="RSA"></i></div>
 <p class="meter-names">Proven: SHA2-256, ChaCha20, ChaCha20-Poly1305, POLY1305, HKDF-SHA256, X25519</p>
 <!-- progress:end -->
-    <p class="aside">Each square is one algorithm entry in OpenSSL 3.6 (hashes, ciphers, MACs, KDFs, key exchange, signatures, KEMs). Hover a square to see which. A square fills only when the whole entry is proven, so HMAC and generic HKDF stay empty until they work with any hash. TLS itself, certificates and parsing aren't counted at all.</p>
-  </div>
+  </div></div>
+  <p class="note">Each square is one algorithm entry in OpenSSL 3.6 (hashes, ciphers, MACs, KDFs, key exchange, signatures, KEMs). Hover a square to see which. A square fills only when the whole entry is proven, so HMAC and generic HKDF stay empty until they work with any hash. TLS itself, certificates and parsing aren't counted at all.</p>
 </section>
 
-<section>
-  <div class="label">Theorems</div>
-  <div class="body">
-    <h2>Seven algorithms, each proven against its standard</h2>
-    <p>Each theorem says the Rust function never panics, always returns, and returns exactly what the standard specifies. A check on every build fails if any theorem uses <code>sorry</code> or an axiom beyond Lean's standard three.</p>
-    <div class="scroll">
-    <table class="thms">
-      <tr><td class="alg">SHA-256<span class="name"> · sha256_correct</span></td><td class="std">FIPS 180-4</td><td class="cond">message under 2⁶⁴ bits</td><td class="qed">∎</td></tr>
-      <tr><td class="alg">HMAC-SHA256<span class="name"> · hmac_sha256_correct</span></td><td class="std">FIPS 198-1</td><td class="cond">inputs within SHA-256's limit</td><td class="qed">∎</td></tr>
-      <tr><td class="alg">HKDF-SHA256<span class="name"> · hkdf_extract/expand_correct</span></td><td class="std">RFC 5869</td><td class="cond">output at most 8160 bytes</td><td class="qed">∎</td></tr>
-      <tr><td class="alg">ChaCha20<span class="name"> · chacha20_correct</span></td><td class="std">RFC 8439</td><td class="cond">every input</td><td class="qed">∎</td></tr>
-      <tr><td class="alg">Poly1305<span class="name"> · poly1305_correct</span></td><td class="std">RFC 8439</td><td class="cond">every input</td><td class="qed">∎</td></tr>
-      <tr><td class="alg">ChaCha20-Poly1305<span class="name"> · aead_seal/open_correct</span></td><td class="std">RFC 8439</td><td class="cond">inputs that fit in memory</td><td class="qed">∎</td></tr>
-      <tr><td class="alg">X25519<span class="name"> · x25519_correct</span></td><td class="std">RFC 7748</td><td class="cond">every input</td><td class="qed">∎</td></tr>
-    </table>
-    </div>
-    <p class="aside" style="margin-top:14px">The proofs caught a bug the test vectors missed: the first X25519 draft could leave a value one step short of fully reduced and encode it wrongly. The encoding proof wouldn't go through until it was fixed.</p>
+<section id="theorems">
+  <h2>Seven algorithms, each proven against its standard</h2>
+  <p>Each theorem says the Rust function never panics, always returns, and returns exactly what the standard specifies. A check on every build fails if any theorem uses <code>sorry</code> or an axiom beyond Lean's standard three.</p>
+  <div class="scroll">
+  <table class="thms">
+    <tr><th>Algorithm</th><th>Standard</th><th>Holds for</th><th></th></tr>
+    <tr><td class="alg">SHA-256<span class="name"> · sha256_correct</span></td><td class="std">FIPS 180-4</td><td class="cond">message under 2⁶⁴ bits</td><td class="qed">✓</td></tr>
+    <tr><td class="alg">HMAC-SHA256<span class="name"> · hmac_sha256_correct</span></td><td class="std">FIPS 198-1</td><td class="cond">inputs within SHA-256's limit</td><td class="qed">✓</td></tr>
+    <tr><td class="alg">HKDF-SHA256<span class="name"> · hkdf_extract/expand_correct</span></td><td class="std">RFC 5869</td><td class="cond">output at most 8160 bytes</td><td class="qed">✓</td></tr>
+    <tr><td class="alg">ChaCha20<span class="name"> · chacha20_correct</span></td><td class="std">RFC 8439</td><td class="cond">every input</td><td class="qed">✓</td></tr>
+    <tr><td class="alg">Poly1305<span class="name"> · poly1305_correct</span></td><td class="std">RFC 8439</td><td class="cond">every input</td><td class="qed">✓</td></tr>
+    <tr><td class="alg">ChaCha20-Poly1305<span class="name"> · aead_seal/open_correct</span></td><td class="std">RFC 8439</td><td class="cond">inputs that fit in memory</td><td class="qed">✓</td></tr>
+    <tr><td class="alg">X25519<span class="name"> · x25519_correct</span></td><td class="std">RFC 7748</td><td class="cond">every input</td><td class="qed">✓</td></tr>
+  </table>
   </div>
+  <p class="note">The proofs caught a bug the test vectors missed: the first X25519 draft could leave a value one step short of fully reduced and encode it wrongly. The encoding proof wouldn't go through until it was fixed.</p>
 </section>
 
-<section>
-  <div class="label">Method</div>
-  <div class="body">
-    <h2>How a proof gets made</h2>
-    <div class="pipe"><span class="r">Rust</span><em>→ Charon → Aeneas →</em><span class="l">Lean 4</span><em>=</em><span>spec from the RFC</span></div>
-    <ul class="plain">
-      <li>The Rust is written so <a href="https://github.com/AeneasVerif/aeneas">Aeneas</a> can translate it: simple loops, fixed-size arrays, explicit wrapping arithmetic.</li>
-      <li>Charon and Aeneas turn it into a Lean program with the same meaning.</li>
-      <li>Each spec is transcribed from its standard, kept separate from the Rust, and checked against the official test vectors.</li>
-      <li>Each proof shows the translated Rust equals the spec for every input. Breaking the Rust on purpose (a wrong rotation, an off-by-one counter, a wrong curve constant) makes the proof fail.</li>
-    </ul>
-    <p>A C library exposes the same functions, including drop-in <code>SHA256</code> and <code>HMAC</code> from OpenSSL and <code>X25519</code>, <code>CRYPTO_chacha_20</code> and <code>HKDF</code> from BoringSSL. The C glue is tested, not proven.</p>
-    <p class="aside">You still trust the specs, Charon and Aeneas, the Rust compiler and Lean's kernel. Constant-time behaviour is not proven yet.</p>
-  </div>
+<section id="method">
+  <h2>How a proof gets made</h2>
+  <div class="pipe"><span>Rust</span><em>→ Charon → Aeneas →</em><span>Lean 4</span><em>=</em><span>spec from the RFC</span></div>
+  <ul class="plain">
+    <li>The Rust is written so <a href="https://github.com/AeneasVerif/aeneas">Aeneas</a> can translate it: simple loops, fixed-size arrays, explicit wrapping arithmetic.</li>
+    <li>Charon and Aeneas turn it into a Lean program with the same meaning.</li>
+    <li>Each spec is transcribed from its standard, kept separate from the Rust, and checked against the official test vectors.</li>
+    <li>Each proof shows the translated Rust equals the spec for every input. Breaking the Rust on purpose (a wrong rotation, an off-by-one counter, a wrong curve constant) makes the proof fail.</li>
+  </ul>
+  <p>A C library exposes the same functions, including drop-in <code>SHA256</code> and <code>HMAC</code> from OpenSSL and <code>X25519</code>, <code>CRYPTO_chacha_20</code> and <code>HKDF</code> from BoringSSL. The C glue is tested, not proven.</p>
+  <p class="note">You still trust the specs, Charon and Aeneas, the Rust compiler and Lean's kernel. Constant-time behaviour is not proven yet.</p>
 </section>
 
 <section id="roadmap">
-  <div class="label">Roadmap</div>
-  <div class="body">
-    <h2>Where it's going</h2>
-    <p>The goal is a TLS library whose cryptography, and later its protocol code, is proven correct, and which existing programs can use without changes. Each stage builds on the one before.</p>
-    <ol class="road">
-      <li class="done"><span class="st">Done</span><div><b>The crypto core of one TLS 1.3 cipher suite</b><p>SHA-256, HMAC, HKDF, ChaCha20-Poly1305 and X25519, all proven, plus a C library with OpenSSL- and BoringSSL-compatible names.</p></div></li>
-      <li><span class="st">Next</span><div><b>Streaming APIs and more hashes</b><p>Init, update and finish versions (<a href="https://github.com/big-help-ai/verissl/issues/4">#4</a>), SHA-512 and SHA-384 (<a href="https://github.com/big-help-ai/verissl/issues/2">#2</a>), and HMAC and HKDF for any hash (<a href="https://github.com/big-help-ai/verissl/issues/6">#6</a>).</p></div></li>
-      <li><span class="st">Next</span><div><b>Running inside real programs</b><p>A rustls backend (<a href="https://github.com/big-help-ai/verissl/issues/1">#1</a>) and an OpenSSL 3 provider (<a href="https://github.com/big-help-ai/verissl/issues/5">#5</a>), so existing software runs the proven code.</p></div></li>
-      <li><span class="st">Later</span><div><b>The algorithms most connections use</b><p>AES-GCM, Ed25519 and P-256 (<a href="https://github.com/big-help-ai/verissl/issues/8">#8</a>), and constant-time guarantees (<a href="https://github.com/big-help-ai/verissl/issues/9">#9</a>).</p></div></li>
-      <li><span class="st">Later</span><div><b>TLS itself</b><p>The TLS 1.3 key schedule (<a href="https://github.com/big-help-ai/verissl/issues/7">#7</a>), then message parsing, the record layer and the handshake.</p></div></li>
-    </ol>
-  </div>
+  <h2>Roadmap</h2>
+  <p>The goal is a TLS library whose cryptography, and later its protocol code, is proven correct, and which existing programs can use without changes. Each stage builds on the one before.</p>
+  <ol class="road">
+    <li class="done"><span class="st">Done</span><div><b>The crypto core of one TLS 1.3 cipher suite</b><p>SHA-256, HMAC, HKDF, ChaCha20-Poly1305 and X25519, all proven, plus a C library with OpenSSL- and BoringSSL-compatible names.</p></div></li>
+    <li><span class="st">Next</span><div><b>Streaming APIs and more hashes</b><p>Init, update and finish versions (<a href="https://github.com/big-help-ai/verissl/issues/4">#4</a>), SHA-512 and SHA-384 (<a href="https://github.com/big-help-ai/verissl/issues/2">#2</a>), and HMAC and HKDF for any hash (<a href="https://github.com/big-help-ai/verissl/issues/6">#6</a>).</p></div></li>
+    <li><span class="st">Next</span><div><b>Running inside real programs</b><p>A rustls backend (<a href="https://github.com/big-help-ai/verissl/issues/1">#1</a>) and an OpenSSL 3 provider (<a href="https://github.com/big-help-ai/verissl/issues/5">#5</a>), so existing software runs the proven code.</p></div></li>
+    <li><span class="st">Later</span><div><b>The algorithms most connections use</b><p>AES-GCM, Ed25519 and P-256 (<a href="https://github.com/big-help-ai/verissl/issues/8">#8</a>), and constant-time guarantees (<a href="https://github.com/big-help-ai/verissl/issues/9">#9</a>).</p></div></li>
+    <li><span class="st">Later</span><div><b>TLS itself</b><p>The TLS 1.3 key schedule (<a href="https://github.com/big-help-ai/verissl/issues/7">#7</a>), then message parsing, the record layer and the handshake.</p></div></li>
+  </ol>
 </section>
 
 <section id="help">
-  <div class="label">Help wanted</div>
-  <div class="body">
-    <h2>Pick an issue</h2>
-    <p>A fully verified TLS library is a long project. Comment on an issue to claim it. Several need no Lean at all, and reading specs against the RFCs matters as much as writing proofs.</p>
-    <ul class="issues">
-      <li><a href="https://github.com/big-help-ai/verissl/issues/1"><span class="n">#1</span><span class="t">rustls crypto provider</span><span class="tag easy">Good first · Rust</span><span class="d">Run a real TLS 1.3 connection on proven crypto. No proofs needed.</span></a></li>
-      <li><a href="https://github.com/big-help-ai/verissl/issues/2"><span class="n">#2</span><span class="t">Prove SHA-512 and SHA-384</span><span class="tag easy">Good first · Lean</span><span class="d">Follow the SHA-256 proof with 64-bit words.</span></a></li>
-      <li><a href="https://github.com/big-help-ai/verissl/issues/3"><span class="n">#3</span><span class="t">Review the specs against the standards</span><span class="tag easy">Good first · Review</span><span class="d">Every guarantee rests on these short files.</span></a></li>
-      <li><a href="https://github.com/big-help-ai/verissl/issues/4"><span class="n">#4</span><span class="t">Streaming SHA-256, HMAC and AEAD</span><span class="tag">Intermediate · Lean</span><span class="d">Init, update, finish, proven equal to the one-shot functions.</span></a></li>
-      <li><a href="https://github.com/big-help-ai/verissl/issues/5"><span class="n">#5</span><span class="t">OpenSSL 3 provider</span><span class="tag">Intermediate · C</span><span class="d">Existing programs use proven code with a config change.</span></a></li>
-      <li><a href="https://github.com/big-help-ai/verissl/issues/6"><span class="n">#6</span><span class="t">HMAC and HKDF over any hash</span><span class="tag">Intermediate · Lean</span><span class="d">Generalize the proofs over the hash function.</span></a></li>
-      <li><a href="https://github.com/big-help-ai/verissl/issues/7"><span class="n">#7</span><span class="t">TLS 1.3 key schedule</span><span class="tag">Hard · Lean</span><span class="d">The first step from proven primitives toward proven TLS.</span></a></li>
-      <li><a href="https://github.com/big-help-ai/verissl/issues/8"><span class="n">#8</span><span class="t">AES-GCM, Ed25519 and ECDSA P-256</span><span class="tag">Hard · Lean</span><span class="d">The algorithms most TLS connections actually use.</span></a></li>
-      <li><a href="https://github.com/big-help-ai/verissl/issues/9"><span class="n">#9</span><span class="t">Constant-time guarantees</span><span class="tag">Hard · Research</span><span class="d">Show running time doesn't depend on secrets.</span></a></li>
-    </ul>
-  </div>
+  <h2>Pick an issue</h2>
+  <p>A fully verified TLS library is a long project. Comment on an issue to claim it. Several need no Lean at all, and reading specs against the RFCs matters as much as writing proofs.</p>
+  <ul class="cards">
+    <li><a href="https://github.com/big-help-ai/verissl/issues/1"><span class="n">#1</span><span class="tag easy">Good first · Rust</span><span class="t">rustls crypto provider</span><span class="d">Run a real TLS 1.3 connection on proven crypto. No proofs needed.</span></a></li>
+    <li><a href="https://github.com/big-help-ai/verissl/issues/2"><span class="n">#2</span><span class="tag easy">Good first · Lean</span><span class="t">Prove SHA-512 and SHA-384</span><span class="d">Follow the SHA-256 proof with 64-bit words.</span></a></li>
+    <li><a href="https://github.com/big-help-ai/verissl/issues/3"><span class="n">#3</span><span class="tag easy">Good first · Review</span><span class="t">Review the specs against the standards</span><span class="d">Every guarantee rests on these short files.</span></a></li>
+    <li><a href="https://github.com/big-help-ai/verissl/issues/4"><span class="n">#4</span><span class="tag">Intermediate · Lean</span><span class="t">Streaming SHA-256, HMAC and AEAD</span><span class="d">Init, update, finish, proven equal to the one-shot functions.</span></a></li>
+    <li><a href="https://github.com/big-help-ai/verissl/issues/5"><span class="n">#5</span><span class="tag">Intermediate · C</span><span class="t">OpenSSL 3 provider</span><span class="d">Existing programs use proven code with a config change.</span></a></li>
+    <li><a href="https://github.com/big-help-ai/verissl/issues/6"><span class="n">#6</span><span class="tag">Intermediate · Lean</span><span class="t">HMAC and HKDF over any hash</span><span class="d">Generalize the proofs over the hash function.</span></a></li>
+    <li><a href="https://github.com/big-help-ai/verissl/issues/7"><span class="n">#7</span><span class="tag">Hard · Lean</span><span class="t">TLS 1.3 key schedule</span><span class="d">The first step from proven primitives toward proven TLS.</span></a></li>
+    <li><a href="https://github.com/big-help-ai/verissl/issues/8"><span class="n">#8</span><span class="tag">Hard · Lean</span><span class="t">AES-GCM, Ed25519 and ECDSA P-256</span><span class="d">The algorithms most TLS connections actually use.</span></a></li>
+    <li><a href="https://github.com/big-help-ai/verissl/issues/9"><span class="n">#9</span><span class="tag">Hard · Research</span><span class="t">Constant-time guarantees</span><span class="d">Show running time doesn't depend on secrets.</span></a></li>
+  </ul>
 </section>
 
-<section>
-  <div class="label">History</div>
-  <div class="body">
-    <h2>How it started</h2>
-    <p>verissl began at <a href="https://www.sundai.club">Sundai Club</a>'s Hack 154 on Sunday, December 13, 2026. The hack's theme was AI, security and privacy, and it was held at MIT. Sundai is a Boston-area hacker community that meets on Sundays to see how much can be built and shipped with AI in a single day.</p>
-    <p>The question that day was whether an AI coding agent could write cryptography that is proven correct, not just tested. The Rust and the Lean proofs were written with Claude Code, and Lean's kernel checked every step. The first day covered the crypto core of one TLS 1.3 cipher suite:</p>
-    <ol class="day">
-      <li><time>11:44</time><span class="dot"></span><span>First commit: SHA-256 in Rust, translated to Lean</span></li>
-      <li class="win"><time>12:08</time><span class="dot"></span><span>SHA-256 proven</span></li>
-      <li class="win"><time>13:26</time><span class="dot"></span><span>HMAC-SHA256 proven</span></li>
-      <li class="win"><time>13:54</time><span class="dot"></span><span>HKDF-SHA256 proven</span></li>
-      <li class="win"><time>14:05</time><span class="dot"></span><span>ChaCha20 proven</span></li>
-      <li class="win"><time>14:26</time><span class="dot"></span><span>Poly1305 proven</span></li>
-      <li class="win"><time>14:33</time><span class="dot"></span><span>ChaCha20-Poly1305 proven</span></li>
-      <li class="win"><time>15:13</time><span class="dot"></span><span>X25519 proven</span></li>
-      <li><time>19:21</time><span class="dot"></span><span>C library with OpenSSL- and BoringSSL-compatible functions</span></li>
-    </ol>
-    <p>Work continues in the open on GitHub, following the roadmap above.</p>
-    <p class="aside">verissl is an independent open-source project under the MIT license. It began at a Sundai event hosted at MIT, but it is not an official project of MIT or of Sundai Club.</p>
-  </div>
+<section id="history">
+  <h2>How it started</h2>
+  <p>verissl began at <a href="https://www.sundai.club">Sundai Club</a>'s Hack 154 on Sunday, December 13, 2026. The hack's theme was AI, security and privacy, and it was held at MIT. Sundai is a Boston-area hacker community that meets on Sundays to see how much can be built and shipped with AI in a single day.</p>
+  <p>The question that day was whether an AI coding agent could write cryptography that is proven correct, not just tested. The Rust and the Lean proofs were written with Claude Code, and Lean's kernel checked every step. The first day covered the crypto core of one TLS 1.3 cipher suite:</p>
+  <ol class="day">
+    <li><time>11:44</time><span class="dot"></span><span>First commit: SHA-256 in Rust, translated to Lean</span></li>
+    <li class="win"><time>12:08</time><span class="dot"></span><span>SHA-256 proven</span></li>
+    <li class="win"><time>13:26</time><span class="dot"></span><span>HMAC-SHA256 proven</span></li>
+    <li class="win"><time>13:54</time><span class="dot"></span><span>HKDF-SHA256 proven</span></li>
+    <li class="win"><time>14:05</time><span class="dot"></span><span>ChaCha20 proven</span></li>
+    <li class="win"><time>14:26</time><span class="dot"></span><span>Poly1305 proven</span></li>
+    <li class="win"><time>14:33</time><span class="dot"></span><span>ChaCha20-Poly1305 proven</span></li>
+    <li class="win"><time>15:13</time><span class="dot"></span><span>X25519 proven</span></li>
+    <li><time>19:21</time><span class="dot"></span><span>C library with OpenSSL- and BoringSSL-compatible functions</span></li>
+  </ol>
+  <p>Work continues in the open on GitHub, following the roadmap above.</p>
+  <p class="note">verissl is an independent open-source project under the MIT license. It began at a Sundai event hosted at MIT, but it is not an official project of MIT or of Sundai Club.</p>
 </section>
 
-<section>
-  <div class="label">Build</div>
-  <div class="body">
-    <h2>Run every proof yourself</h2>
-    <p>You need <code>gh</code>, <code>rustup</code> and <code>elan</code>, the Lean toolchain manager.</p>
-<pre class="cmd">git clone https://github.com/big-help-ai/verissl &amp;&amp; cd verissl
+<section id="build">
+  <h2>Run every proof yourself</h2>
+  <p>You need <code>gh</code>, <code>rustup</code> and <code>elan</code>, the Lean toolchain manager.</p>
+  <div class="frame"><div class="in">
+<pre>git clone https://github.com/big-help-ai/verissl &amp;&amp; cd verissl
 scripts/install-toolchain.sh   <span class="cm"># pinned Aeneas (bundles Charon) and its Rust nightly</span>
 cd lean &amp;&amp; lake exe cache get  <span class="cm"># prebuilt Mathlib</span>
 cd .. &amp;&amp; scripts/check.sh      <span class="cm"># Rust and C tests, re-extraction, all proofs</span></pre>
-    <p><a href="https://github.com/big-help-ai/verissl/blob/main/README.md">README.md</a> explains every file. <a href="https://github.com/big-help-ai/verissl/blob/main/AGENTS.md">AGENTS.md</a> collects the proof patterns that worked; it's written for AI agents and works just as well for people.</p>
-  </div>
+  </div></div>
+  <p><a href="https://github.com/big-help-ai/verissl/blob/main/README.md">README.md</a> explains every file. <a href="https://github.com/big-help-ai/verissl/blob/main/AGENTS.md">AGENTS.md</a> collects the proof patterns that worked; it's written for AI agents and works just as well for people.</p>
 </section>
 
 <footer>
@@ -308,6 +309,20 @@ cd .. &amp;&amp; scripts/check.sh      <span class="cm"># Rust and C tests, re-e
   <span>Started at <a href="https://www.sundai.club">Sundai Club</a> Hack 154, MIT</span>
 </footer>
 
+</main>
 </div>
+
+<script>
+  // Highlight the sidebar entry of the section in view.
+  const links = new Map([...document.querySelectorAll('.side a')].map(a => [a.getAttribute('href').slice(1), a]));
+  const seen = new Set();
+  const io = new IntersectionObserver(entries => {
+    for (const e of entries) e.isIntersecting ? seen.add(e.target.id) : seen.delete(e.target.id);
+    const ids = [...seen].sort((a, b) => document.getElementById(a).offsetTop - document.getElementById(b).offsetTop);
+    links.forEach(a => a.classList.remove('active'));
+    if (ids[0]) links.get(ids[0]).classList.add('active');
+  }, { rootMargin: '-70px 0px -55% 0px' });
+  links.forEach((_, id) => io.observe(document.getElementById(id)));
+</script>
 </body>
 </html>
