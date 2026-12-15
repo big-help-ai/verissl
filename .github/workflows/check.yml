@@ -1,0 +1,33 @@
+# Runs scripts/check.sh on every push and pull request: Rust and C tests, the progress check,
+# re-extraction with the pinned Charon and Aeneas, and every Lean proof with the axiom audit.
+name: check
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install OpenSSL headers (for the drop-in C test)
+        run: sudo apt-get update -q && sudo apt-get install -y -q libssl-dev pkg-config
+      - name: Install elan
+        run: curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+      - name: Install the pinned Aeneas, Charon and Charon's Rust nightly
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: scripts/install-toolchain.sh
+      - uses: actions/cache@v4
+        with:
+          path: |
+            lean/.lake
+            target
+            capi/target
+          key: build-${{ runner.os }}-${{ hashFiles('lean/lake-manifest.json', 'lean/lean-toolchain', 'scripts/toolchain.env') }}-${{ github.sha }}
+          restore-keys: build-${{ runner.os }}-${{ hashFiles('lean/lake-manifest.json', 'lean/lean-toolchain', 'scripts/toolchain.env') }}-
+      - name: Download prebuilt Mathlib
+        working-directory: lean
+        run: ~/.elan/bin/lake exe cache get
+      - run: scripts/check.sh

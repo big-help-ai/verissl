@@ -1,5 +1,7 @@
 # verissl
 
+[![check](https://github.com/big-help-ai/verissl/actions/workflows/check.yml/badge.svg)](https://github.com/big-help-ai/verissl/actions/workflows/check.yml)
+
 ![OpenSSL verified: progress bar](docs/progress.svg)
 
 The bar counts OpenSSL's algorithm entries (digests, ciphers, MACs, KDFs, key exchange, signatures, KEMs from OpenSSL 3.6's providers, listed in `docs/openssl-algorithms.txt`) and how many of them are proven end to end here. It is a rough measure: an entry counts only when all of it is proven (HMAC and HKDF are proven for SHA-256 only, so OpenSSL's generic HMAC and HKDF entries do not count), and it leaves out everything that is not an algorithm, such as TLS itself, X.509 and ASN.1 parsing. `scripts/progress.py` draws it, and the meter on the [project site](https://big-help-ai.github.io/verissl/), from `lean/Verissl/Audit.lean`, and `scripts/check.sh` fails when either is out of date.
