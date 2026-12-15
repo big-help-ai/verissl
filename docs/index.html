@@ -188,8 +188,8 @@
 
 <section id="overview" style="padding-top:0">
   <p class="eyebrow">Overview</p>
-  <h1>Cryptography with the proof attached</h1>
-  <p class="lead">verissl is the crypto core of a TLS 1.3 cipher suite, written in Rust and <strong>proven in Lean to match its RFC for every possible input.</strong> The proofs are about the Rust code that runs, not a model of it. We're looking for people to take it further.</p>
+  <h1>TLS cryptography in Rust, proven correct in Lean</h1>
+  <p class="lead">verissl has the crypto core of a TLS 1.3 cipher suite, written in Rust. Each function has a Lean proof that it matches its RFC for every possible input. Aeneas translates the Rust itself into Lean, so the proofs cover the code that gets compiled. We're looking for people to help take it further.</p>
   <div class="actions">
     <a class="btn go" href="#help">Pick an issue</a>
     <a class="btn" href="https://github.com/big-help-ai/verissl">Read the source</a>
@@ -215,8 +215,8 @@
 </section>
 
 <section id="theorems">
-  <h2>Seven algorithms, each proven against its standard</h2>
-  <p>Each theorem says the Rust function never panics, always returns, and returns exactly what the standard specifies. A check on every build fails if any theorem uses <code>sorry</code> or an axiom beyond Lean's standard three.</p>
+  <h2>What's proven</h2>
+  <p>Each theorem says the Rust function returns without panicking and gives exactly the output the standard specifies. A check on every build fails if any theorem uses <code>sorry</code> or an axiom beyond Lean's standard three.</p>
   <div class="scroll">
   <table class="thms">
     <tr><th>Algorithm</th><th>Standard</th><th>Holds for</th><th></th></tr>
@@ -241,13 +241,13 @@
     <li>Each spec is transcribed from its standard, kept separate from the Rust, and checked against the official test vectors.</li>
     <li>Each proof shows the translated Rust equals the spec for every input. Breaking the Rust on purpose (a wrong rotation, an off-by-one counter, a wrong curve constant) makes the proof fail.</li>
   </ul>
-  <p>A C library exposes the same functions, including drop-in <code>SHA256</code> and <code>HMAC</code> from OpenSSL and <code>X25519</code>, <code>CRYPTO_chacha_20</code> and <code>HKDF</code> from BoringSSL. The C glue is tested, not proven.</p>
+  <p>A C library exposes the same functions, including drop-in <code>SHA256</code> and <code>HMAC</code> from OpenSSL and <code>X25519</code>, <code>CRYPTO_chacha_20</code> and <code>HKDF</code> from BoringSSL. The C glue around them has tests but no proofs.</p>
   <p class="note">You still trust the specs, Charon and Aeneas, the Rust compiler and Lean's kernel. Constant-time behaviour is not proven yet.</p>
 </section>
 
 <section id="roadmap">
   <h2>Roadmap</h2>
-  <p>The goal is a TLS library whose cryptography, and later its protocol code, is proven correct, and which existing programs can use without changes. Each stage builds on the one before.</p>
+  <p>The goal is a TLS library whose cryptography, and later its protocol code, is proven correct, and which existing programs can use without changes.</p>
   <ol class="road">
     <li class="done"><span class="st">Done</span><div><b>The crypto core of one TLS 1.3 cipher suite</b><p>SHA-256, HMAC, HKDF, ChaCha20-Poly1305 and X25519, all proven, plus a C library with OpenSSL- and BoringSSL-compatible names.</p></div></li>
     <li><span class="st">Next</span><div><b>Streaming APIs and more hashes</b><p>Init, update and finish versions (<a href="https://github.com/big-help-ai/verissl/issues/4">#4</a>), SHA-512 and SHA-384 (<a href="https://github.com/big-help-ai/verissl/issues/2">#2</a>), and HMAC and HKDF for any hash (<a href="https://github.com/big-help-ai/verissl/issues/6">#6</a>).</p></div></li>
@@ -259,16 +259,16 @@
 
 <section id="help">
   <h2>Pick an issue</h2>
-  <p>A fully verified TLS library is a long project. Comment on an issue to claim it. Several need no Lean at all, and reading specs against the RFCs matters as much as writing proofs.</p>
+  <p>A fully verified TLS library is a long project. Comment on an issue to claim it. Several need no Lean at all. Checking the specs against the RFCs helps as much as writing proofs, since every theorem depends on them.</p>
   <ul class="cards">
     <li><a href="https://github.com/big-help-ai/verissl/issues/1"><span class="n">#1</span><span class="tag easy">Good first · Rust</span><span class="t">rustls crypto provider</span><span class="d">Run a real TLS 1.3 connection on proven crypto. No proofs needed.</span></a></li>
     <li><a href="https://github.com/big-help-ai/verissl/issues/2"><span class="n">#2</span><span class="tag easy">Good first · Lean</span><span class="t">Prove SHA-512 and SHA-384</span><span class="d">Follow the SHA-256 proof with 64-bit words.</span></a></li>
-    <li><a href="https://github.com/big-help-ai/verissl/issues/3"><span class="n">#3</span><span class="tag easy">Good first · Review</span><span class="t">Review the specs against the standards</span><span class="d">Every guarantee rests on these short files.</span></a></li>
+    <li><a href="https://github.com/big-help-ai/verissl/issues/3"><span class="n">#3</span><span class="tag easy">Good first · Review</span><span class="t">Review the specs against the standards</span><span class="d">Every theorem depends on these short files.</span></a></li>
     <li><a href="https://github.com/big-help-ai/verissl/issues/4"><span class="n">#4</span><span class="tag">Intermediate · Lean</span><span class="t">Streaming SHA-256, HMAC and AEAD</span><span class="d">Init, update, finish, proven equal to the one-shot functions.</span></a></li>
     <li><a href="https://github.com/big-help-ai/verissl/issues/5"><span class="n">#5</span><span class="tag">Intermediate · C</span><span class="t">OpenSSL 3 provider</span><span class="d">Existing programs use proven code with a config change.</span></a></li>
     <li><a href="https://github.com/big-help-ai/verissl/issues/6"><span class="n">#6</span><span class="tag">Intermediate · Lean</span><span class="t">HMAC and HKDF over any hash</span><span class="d">Generalize the proofs over the hash function.</span></a></li>
-    <li><a href="https://github.com/big-help-ai/verissl/issues/7"><span class="n">#7</span><span class="tag">Hard · Lean</span><span class="t">TLS 1.3 key schedule</span><span class="d">The first step from proven primitives toward proven TLS.</span></a></li>
-    <li><a href="https://github.com/big-help-ai/verissl/issues/8"><span class="n">#8</span><span class="tag">Hard · Lean</span><span class="t">AES-GCM, Ed25519 and ECDSA P-256</span><span class="d">The algorithms most TLS connections actually use.</span></a></li>
+    <li><a href="https://github.com/big-help-ai/verissl/issues/7"><span class="n">#7</span><span class="tag">Hard · Lean</span><span class="t">TLS 1.3 key schedule</span><span class="d">Prove TLS 1.3's key derivation, which is built on HKDF.</span></a></li>
+    <li><a href="https://github.com/big-help-ai/verissl/issues/8"><span class="n">#8</span><span class="tag">Hard · Lean</span><span class="t">AES-GCM, Ed25519 and ECDSA P-256</span><span class="d">The algorithms most TLS connections use.</span></a></li>
     <li><a href="https://github.com/big-help-ai/verissl/issues/9"><span class="n">#9</span><span class="tag">Hard · Research</span><span class="t">Constant-time guarantees</span><span class="d">Show running time doesn't depend on secrets.</span></a></li>
   </ul>
 </section>
@@ -276,7 +276,7 @@
 <section id="history">
   <h2>How it started</h2>
   <p>verissl began at <a href="https://www.sundai.club">Sundai Club</a>'s Hack 154 on Sunday, December 13, 2026. The hack's theme was AI, security and privacy, and it was held at MIT. Sundai is a Boston-area hacker community that meets on Sundays to see how much can be built and shipped with AI in a single day.</p>
-  <p>The question that day was whether an AI coding agent could write cryptography that is proven correct, not just tested. The Rust and the Lean proofs were written with Claude Code, and Lean's kernel checked every step. The first day covered the crypto core of one TLS 1.3 cipher suite:</p>
+  <p>We wanted to see whether an AI coding agent could write cryptography along with machine-checked proofs. The Rust and the Lean proofs were written with Claude Code, and Lean's kernel checked every step. The first day covered the crypto core of one TLS 1.3 cipher suite:</p>
   <ol class="day">
     <li><time>11:44</time><span class="dot"></span><span>First commit: SHA-256 in Rust, translated to Lean</span></li>
     <li class="win"><time>12:08</time><span class="dot"></span><span>SHA-256 proven</span></li>
@@ -288,7 +288,7 @@
     <li class="win"><time>15:13</time><span class="dot"></span><span>X25519 proven</span></li>
     <li><time>19:21</time><span class="dot"></span><span>C library with OpenSSL- and BoringSSL-compatible functions</span></li>
   </ol>
-  <p>Work continues in the open on GitHub, following the roadmap above.</p>
+  <p>Work continues on GitHub along the roadmap above.</p>
   <p class="note">verissl is an independent open-source project under the MIT license. It began at a Sundai event hosted at MIT, but it is not an official project of MIT or of Sundai Club.</p>
 </section>
 
@@ -301,7 +301,7 @@ scripts/install-toolchain.sh   <span class="cm"># pinned Aeneas (bundles Charon)
 cd lean &amp;&amp; lake exe cache get  <span class="cm"># prebuilt Mathlib</span>
 cd .. &amp;&amp; scripts/check.sh      <span class="cm"># Rust and C tests, re-extraction, all proofs</span></pre>
   </div></div>
-  <p><a href="https://github.com/big-help-ai/verissl/blob/main/README.md">README.md</a> explains every file. <a href="https://github.com/big-help-ai/verissl/blob/main/AGENTS.md">AGENTS.md</a> collects the proof patterns that worked; it's written for AI agents and works just as well for people.</p>
+  <p><a href="https://github.com/big-help-ai/verissl/blob/main/README.md">README.md</a> explains every file. <a href="https://github.com/big-help-ai/verissl/blob/main/AGENTS.md">AGENTS.md</a> lists the proof patterns that worked. It's written for AI agents, but people can use it too.</p>
 </section>
 
 <footer>
