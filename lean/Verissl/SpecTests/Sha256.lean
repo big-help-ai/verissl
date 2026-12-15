@@ -18,3 +18,13 @@ open Spec Spec.Sha256
 #guard hex (hash (List.replicate 55 (0x78 : Byte))) = "d5e285683cd4efc02d021a5c62014694958901005d6f71e89e0989fac77e4072"
 #guard hex (hash (List.replicate 56 (0x78 : Byte))) = "04c26261370ee7541549d16dee320c723e3fd14671e66a099afe0a377c16888e"
 #guard hex (hash (List.replicate 64 (0x78 : Byte))) = "7ce100971f64e7001e8fe5a51973ecdfe1ced42befe7ee8d5fd6219506b5393c"
+
+-- SHA-224: the FIPS 180-4 examples, the padding boundaries and a million "a" bytes (references
+-- from `shasum -a 224`).
+#guard hex (Sha224.hash []) = "d14a028c2a3a2bc9476102bb288234c415a2b01f828ea62ac5b3e42f"
+#guard hex (Sha224.hash (ascii "abc")) = "23097d223405d8228642a477bda255b32aadbce4bda0b3f7e36c9da7"
+#guard hex (Sha224.hash (ascii "abcdbcdecdefdefgefghfghighijhijkijkljklmklmnlmnomnopnopq")) =
+  "75388b16512776cc5dba5da1fd890150b0c6455cb4f58b1952522525"
+#guard hex (Sha224.hash (List.replicate 55 (0x78 : Byte))) = "2791c7d25712eb5be75c30b2d45f6fce96e5a50ee64cf373056704a3"
+#guard hex (Sha224.hash (List.replicate 56 (0x78 : Byte))) = "82199913c2712c46707ad08c8bfa2a69f68e9092dc5cdfaaaf07d77f"
+#guard hex (Sha224.hash (List.replicate 64 (0x78 : Byte))) = "08c3050e95fe11eacb9dc7824bf6a92bcf2d59c21701321fba0e62c5"

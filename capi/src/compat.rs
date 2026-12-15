@@ -1,4 +1,4 @@
-//! Entry points with the names and signatures of OpenSSL (`SHA256`, `HMAC`, `EVP_sha256`) and
+//! Entry points with the names and signatures of OpenSSL (`SHA256`, `SHA224`, `HMAC`, `EVP_sha256`) and
 //! BoringSSL (`X25519`, `X25519_public_from_private`, `CRYPTO_chacha_20`, `HKDF`,
 //! `HKDF_extract`, `HKDF_expand`), so C code written against those calls can link against
 //! verissl instead. Only SHA-256 is available as a digest: any other `EVP_MD` is refused.
@@ -44,6 +44,14 @@ pub extern "C" fn EVP_sha256() -> *const EVP_MD {
 pub unsafe extern "C" fn SHA256(d: *const u8, n: usize, md: *mut u8) -> *mut u8 {
     let md = out_or_static(md);
     verissl_sha256(d, n, md);
+    md
+}
+
+/// OpenSSL `SHA224`.
+#[no_mangle]
+pub unsafe extern "C" fn SHA224(d: *const u8, n: usize, md: *mut u8) -> *mut u8 {
+    let md = out_or_static(md);
+    verissl_sha224(d, n, md);
     md
 }
 

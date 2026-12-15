@@ -1,4 +1,4 @@
-//! SHA-256 (FIPS 180-4, section 6.2).
+//! SHA-256 and SHA-224 (FIPS 180-4, sections 6.2 and 6.3).
 
 /// The round constants K₀ … K₆₃ (FIPS 180-4, section 4.2.2).
 pub const K: [u32; 64] = [
@@ -15,6 +15,11 @@ pub const K: [u32; 64] = [
 /// The initial hash value H⁽⁰⁾ (FIPS 180-4, section 5.3.3).
 pub const H0: [u32; 8] = [
     0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a, 0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19,
+];
+
+/// The SHA-224 initial hash value H⁽⁰⁾ (FIPS 180-4, section 5.3.2).
+pub const H0_224: [u32; 8] = [
+    0xc1059ed8, 0x367cd507, 0x3070dd17, 0xf70e5939, 0xffc00b31, 0x68581511, 0x64f98fa7, 0xbefa4fa4,
 ];
 
 pub fn ch(x: u32, y: u32, z: u32) -> u32 {
@@ -108,9 +113,10 @@ pub fn load_block(msg: &[u8], off: usize) -> [u8; 64] {
     block
 }
 
-/// Compresses every full 64-byte block of `msg` and returns the state and the number of bytes used.
-pub fn absorb(msg: &[u8]) -> ([u32; 8], usize) {
-    let mut state = H0;
+/// Compresses every full 64-byte block of `msg`, starting from `iv`, and returns the state and the
+/// number of bytes used.
+pub fn absorb(iv: [u32; 8], msg: &[u8]) -> ([u32; 8], usize) {
+    let mut state = iv;
     let mut off = 0;
     while msg.len() - off >= 64 {
         let block = load_block(msg, off);
@@ -135,9 +141,10 @@ pub fn digest_bytes(state: [u32; 8]) -> [u8; 32] {
     out
 }
 
-/// SHA-256 of a message whose length in bits fits in 64 bits (FIPS 180-4, sections 5.1.1 and 6.2).
-pub fn sha256(msg: &[u8]) -> [u8; 32] {
-    let (mut state, off) = absorb(msg);
+/// The final hash state of a message whose length in bits fits in 64 bits, starting from `iv`
+/// (FIPS 180-4, sections 5.1.1 and 6.2): every block of the padded message compressed in turn.
+pub fn finish(iv: [u32; 8], msg: &[u8]) -> [u32; 8] {
+    let (mut state, off) = absorb(iv, msg);
     let rem = msg.len() - off;
     let mut block = [0u8; 64];
     let mut i = 0;
@@ -159,6 +166,23 @@ pub fn sha256(msg: &[u8]) -> [u8; 32] {
     block[61] = (bit_len >> 16) as u8;
     block[62] = (bit_len >> 8) as u8;
     block[63] = bit_len as u8;
-    state = compress(state, &block);
-    digest_bytes(state)
+    compress(state, &block)
+}
+
+/// SHA-256 of a message whose length in bits fits in 64 bits (FIPS 180-4, section 6.2).
+pub fn sha256(msg: &[u8]) -> [u8; 32] {
+    digest_bytes(finish(H0, msg))
+}
+
+/// SHA-224 of a message whose length in bits fits in 64 bits (FIPS 180-4, section 6.3): SHA-256's
+/// computation from a different initial value, keeping the first 28 bytes.
+pub fn sha224(msg: &[u8]) -> [u8; 28] {
+    let full = digest_bytes(finish(H0_224, msg));
+    let mut out = [0u8; 28];
+    let mut i = 0;
+    while i < 28 {
+        out[i] = full[i];
+        i += 1;
+    }
+    out
 }

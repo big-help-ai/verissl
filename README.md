@@ -8,7 +8,7 @@ The bar counts OpenSSL's algorithm entries (digests, ciphers, MACs, KDFs, key ex
 
 An ongoing effort to build OpenSSL-style cryptography in Rust that is **proven correct in Lean 4**. It began at Sundai Club's Hack 154 at MIT on December 13, 2026; the [project site](https://big-help-ai.github.io/verissl/) has the roadmap, and the [issues](https://github.com/big-help-ai/verissl/issues) are open for contributors. The Rust source is translated to Lean by [Charon](https://github.com/AeneasVerif/charon) and [Aeneas](https://github.com/AeneasVerif/aeneas), and the translation is proven equal to a specification transcribed from the standard.
 
-Proven so far: the cryptographic core of the TLS 1.3 suite X25519 + ChaCha20-Poly1305 + SHA-256, each proven end to end: **SHA-256** (FIPS 180-4), **HMAC-SHA256** (FIPS 198-1, RFC 2104), **HKDF-SHA256** (RFC 5869), **ChaCha20**, **Poly1305** and the **ChaCha20-Poly1305 AEAD** (RFC 8439), and **X25519** (RFC 7748). TLS itself (the handshake, key schedule, records and certificates) is not proven yet; see "Not done".
+Proven so far: the cryptographic core of the TLS 1.3 suite X25519 + ChaCha20-Poly1305 + SHA-256, each proven end to end: **SHA-256** (FIPS 180-4), **HMAC-SHA256** (FIPS 198-1, RFC 2104), **HKDF-SHA256** (RFC 5869), **ChaCha20**, **Poly1305** and the **ChaCha20-Poly1305 AEAD** (RFC 8439), and **X25519** (RFC 7748). Also proven: **SHA-224** (FIPS 180-4), which shares SHA-256's code with a different initial value. TLS itself (the handshake, key schedule, records and certificates) is not proven yet; see "Not done".
 
 ## What is proven
 
@@ -24,6 +24,8 @@ For every message whose length in bits fits in 64 bits (FIPS 180-4's own limit),
 
 - returns, with no panic (no overflow, no out-of-bounds index) and no infinite loop, and
 - returns exactly the digest that `Spec.Sha256.hash` defines.
+
+`sha224_correct` says the same for `verissl::sha256::sha224` against `Spec.Sha224.hash`. Both functions run the same `finish` (padding and compression) from their own initial value, and its proof covers any initial value.
 
 ```lean
 theorem hmac_sha256_correct (key msg : Slice U8) (hkey : 8 * key.length < 2 ^ 64)
@@ -58,7 +60,7 @@ The build checks that every theorem uses only Lean's three standard axioms (`pro
 | Path | What it is |
 | --- | --- |
 | `src/sha256.rs`, `src/hmac.rs`, `src/hkdf.rs`, `src/chacha20.rs`, `src/poly1305.rs`, `src/aead.rs`, `src/x25519.rs`, `src/bytes.rs` | The Rust implementation, written for Aeneas: `while` loops, fixed-size arrays, wrapping arithmetic |
-| `tests/vectors.rs` | SHA-256: FIPS test vectors, and the padding boundaries checked against `shasum` |
+| `tests/vectors.rs` | SHA-256 and SHA-224: FIPS test vectors, and the padding boundaries checked against `shasum` |
 | `tests/hmac_vectors.rs` | HMAC-SHA256: RFC 4231 vectors, and key lengths 0/63/64/65 checked against `openssl` |
 | `tests/hkdf_vectors.rs` | HKDF-SHA256: RFC 5869 vectors, and output lengths up to the maximum checked against `openssl kdf` |
 | `tests/chacha20_vectors.rs` | ChaCha20: RFC 8439 vectors, and message lengths around block boundaries checked against `openssl enc -chacha20` |
@@ -101,11 +103,11 @@ Changing the Rust breaks the proofs: turning `rotate_right(13)` into `rotate_rig
 
 ## Using it from C
 
-`capi/` builds `libverissl.a` and `libverissl.dylib` (or `.so`) with `cargo build --release` in that folder. `capi/include/verissl.h` declares `verissl_sha256`, `verissl_hmac_sha256`, `verissl_hkdf_sha256_extract`/`_expand`, `verissl_chacha20`, `verissl_poly1305`, `verissl_chacha20_poly1305_seal`/`_open` and `verissl_x25519`.
+`capi/` builds `libverissl.a` and `libverissl.dylib` (or `.so`) with `cargo build --release` in that folder. `capi/include/verissl.h` declares `verissl_sha256`, `verissl_sha224`, `verissl_hmac_sha256`, `verissl_hkdf_sha256_extract`/`_expand`, `verissl_chacha20`, `verissl_poly1305`, `verissl_chacha20_poly1305_seal`/`_open` and `verissl_x25519`.
 
 With the default `compat` feature it also exports the same functions under the names other libraries use, so existing C code can link against verissl without changes:
 
-- OpenSSL: `SHA256`, `HMAC` and `EVP_sha256` (only SHA-256 is accepted as the digest).
+- OpenSSL: `SHA256`, `SHA224`, `HMAC` and `EVP_sha256` (only SHA-256 is accepted as the digest).
 - BoringSSL: `X25519`, `X25519_public_from_private`, `CRYPTO_chacha_20`, `HKDF`, `HKDF_extract` and `HKDF_expand`.
 
 `capi/test.sh` (part of `scripts/check.sh`) runs the RFC vectors through the C API. It also builds `capi/tests/openssl_dropin.c`, a program written only against OpenSSL's headers, twice: once linked to OpenSSL's libcrypto and once linked to verissl alone. It checks that the two builds print the same digests and MACs. Build without `compat` (`--no-default-features`) to link verissl next to a real libcrypto in one program.

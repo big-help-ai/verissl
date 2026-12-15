@@ -29,6 +29,7 @@ KINDS = ["digest", "cipher", "mac", "kdf", "key-exchange", "signature", "kem"]
 # HMAC and the generic HKDF entries are only proven for SHA-256, so they do not count.
 PROVEN = {
     ("digest", "SHA2-256"): ["sha256_correct"],
+    ("digest", "SHA2-224"): ["sha224_correct"],
     ("cipher", "ChaCha20"): ["chacha20_correct"],
     ("cipher", "ChaCha20-Poly1305"): ["aead_seal_correct", "aead_open_correct"],
     ("mac", "POLY1305"): ["poly1305_correct"],

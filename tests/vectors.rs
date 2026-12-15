@@ -38,3 +38,20 @@ fn sha256_every_padding_boundary() {
         assert_eq!(ours, theirs.split_whitespace().next().unwrap(), "length {len}");
     }
 }
+
+#[test]
+fn sha224_fips_vectors() {
+    // FIPS 180-4 / NIST examples for SHA-224, and the padding boundaries (from `shasum -a 224`).
+    use verissl::sha256::sha224;
+    assert_eq!(hex(&sha224(b"")), "d14a028c2a3a2bc9476102bb288234c415a2b01f828ea62ac5b3e42f");
+    assert_eq!(hex(&sha224(b"abc")), "23097d223405d8228642a477bda255b32aadbce4bda0b3f7e36c9da7");
+    assert_eq!(
+        hex(&sha224(b"abcdbcdecdefdefgefghfghighijhijkijkljklmklmnlmnomnopnopq")),
+        "75388b16512776cc5dba5da1fd890150b0c6455cb4f58b1952522525"
+    );
+    assert_eq!(hex(&sha224(&[b'x'; 55])), "2791c7d25712eb5be75c30b2d45f6fce96e5a50ee64cf373056704a3");
+    assert_eq!(hex(&sha224(&[b'x'; 56])), "82199913c2712c46707ad08c8bfa2a69f68e9092dc5cdfaaaf07d77f");
+    assert_eq!(hex(&sha224(&[b'x'; 64])), "08c3050e95fe11eacb9dc7824bf6a92bcf2d59c21701321fba0e62c5");
+    let million_a = vec![b'a'; 1_000_000];
+    assert_eq!(hex(&sha224(&million_a)), "20794655980c91d8bbb4c1ea97618a4bf03f42581948b2ee4ee7ad67");
+}

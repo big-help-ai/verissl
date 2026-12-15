@@ -5,8 +5,9 @@ open Aeneas Aeneas.Std Result
 # SHA-256: whole messages
 
 Builds on `Sha256Core`: the digest output, the block loader, the loop over full blocks, and the
-padding of the last one or two blocks (FIPS 180-4 §5.1.1), ending in `sha256_spec`, which relates
-the Rust `sha256` to `Spec.Sha256.hash`.
+padding of the last one or two blocks (FIPS 180-4 §5.1.1), giving `finish.spec` for any initial
+value, then `sha256_spec` and `sha224_spec`, which relate the Rust `sha256` and `sha224` to
+`Spec.Sha256.hash` and `Spec.Sha224.hash`.
 -/
 
 namespace verissl.sha256
@@ -150,34 +151,43 @@ theorem blocks_take_succ (M : List Spec.Byte) (off : Nat) (h0 : off % 64 = 0) (h
     rw [List.drop_take, List.take_take]
     simp
 
-theorem absorb_loop.spec (msg : Slice U8) (state : Array U32 8#usize) (off : Usize)
+theorem absorb_loop.spec (I : List Word) (msg : Slice U8) (state : Array U32 8#usize) (off : Usize)
     (hoff : off.val ≤ msg.length) (h64 : off.val % 64 = 0)
-    (hst : words state = (blocks 64 ((msgBytes msg).take off.val)).foldl Spec.Sha256.compress H₀) :
+    (hst : words state = (blocks 64 ((msgBytes msg).take off.val)).foldl Spec.Sha256.compress I) :
     absorb_loop msg state off ⦃ st off' => off'.val = 64 * (msg.length / 64) ∧
-      words st = (blocks 64 ((msgBytes msg).take off'.val)).foldl Spec.Sha256.compress H₀ ⦄ := by
+      words st = (blocks 64 ((msgBytes msg).take off'.val)).foldl Spec.Sha256.compress I ⦄ := by
   unfold absorb_loop
-  step*
-  rw [off1_post, blocks_take_succ _ _ h64 (by simp [msgBytes]; scalar_tac), List.foldl_append,
-    ← hst, ← block_post, state1_post]
-  rfl
+  simp only [step_simps]
+  let* ⟨ i1, i1_post, i1_post1 ⟩ ← Usize.sub_spec
+  spec_split
+  · let* ⟨ block, block_post ⟩ ← load_block.spec
+    let* ⟨ state1, state1_post ⟩ ← compress.spec
+    let* ⟨ off1, off1_post ⟩ ← Usize.add_spec
+    step with absorb_loop.spec I
+    rw [off1_post, blocks_take_succ _ _ h64 (by simp [msgBytes]; scalar_tac), List.foldl_append,
+      ← hst, ← block_post, state1_post]
+    · rfl
+    · exact ⟨st_post, st_post1⟩
+  · simp only [step_simps]
+    agrind
 termination_by msg.length - off.val
 decreasing_by scalar_decr_tac
 
 
-@[step] theorem absorb.spec (msg : Slice U8) :
-    absorb msg ⦃ st off => off.val = 64 * (msg.length / 64) ∧
-      words st = (blocks 64 ((msgBytes msg).take off.val)).foldl Spec.Sha256.compress H₀ ⦄ := by
+@[step] theorem absorb.spec (iv : Array U32 8#usize) (msg : Slice U8) :
+    absorb iv msg ⦃ st off => off.val = 64 * (msg.length / 64) ∧
+      words st = (blocks 64 ((msgBytes msg).take off.val)).foldl Spec.Sha256.compress (words iv) ⦄ := by
   unfold absorb
-  step with absorb_loop.spec as ⟨ st, off, h1, h2 ⟩
-  · simp [H0_words, blocks]
+  step with absorb_loop.spec (words iv) as ⟨ st, off, h1, h2 ⟩
+  · simp [blocks]
   · exact ⟨h1, h2⟩
 
-theorem sha256_loop.spec (msg : Slice U8) (off rem : Usize) (block : Array U8 64#usize) (i : Usize)
+theorem finish_loop.spec (msg : Slice U8) (off rem : Usize) (block : Array U8 64#usize) (i : Usize)
     (hrem : rem.val < 64) (hoff : off.val + rem.val ≤ msg.length) (hi : i.val ≤ rem.val)
     (hinv : ∀ k < 64, (block.val[k]!).bv = if k < i.val then (msgBytes msg)[off.val + k]! else 0) :
-    sha256_loop msg off rem block i ⦃ r =>
+    finish_loop msg off rem block i ⦃ r =>
       ∀ k < 64, (r.val[k]!).bv = if k < rem.val then (msgBytes msg)[off.val + k]! else 0 ⦄ := by
-  unfold sha256_loop
+  unfold finish_loop
   split
   · step*
     intro k hk
@@ -320,23 +330,24 @@ theorem cast_u8_bv (y : U64) : (UScalar.cast UScalarTy.U8 y).bv = y.bv.setWidth 
 @[simp] theorem msgBytes_length (msg : Slice U8) : (msgBytes msg).length = msg.length := by
   simp [msgBytes, Slice.length]
 
-/-- The message-dependent tail of the spec: full blocks, then the padded tail. -/
-theorem hash_eq (M : List Spec.Byte) :
-    Spec.Sha256.hash M =
-      ((blocks 64 (M.take (64 * (M.length / 64))) ++
+/-- The padded message's blocks: the message's full blocks, then the padded tail. -/
+theorem fold_pad_eq (M : List Spec.Byte) (I : List Word) :
+    (blocks 64 (pad M)).foldl Spec.Sha256.compress I =
+      (blocks 64 (M.take (64 * (M.length / 64))) ++
         blocks 64 (M.drop (64 * (M.length / 64)) ++ [0x80] ++
           List.replicate ((119 - (M.drop (64 * (M.length / 64))).length) % 64) 0 ++
-          u64ToBE (BitVec.ofNat 64 (8 * M.length)))).foldl Spec.Sha256.compress H₀).flatMap wordToBE := by
-  rw [Spec.Sha256.hash, pad_split, blocks_append _ _ (by simp; omega)]
-  congr 6
+          u64ToBE (BitVec.ofNat 64 (8 * M.length)))).foldl Spec.Sha256.compress I := by
+  rw [pad_split, blocks_append _ _ (by simp; omega)]
+  congr 4
   simp; omega
 
-theorem sha256_spec (msg : Slice U8) (hlen : 8 * msg.length < 2 ^ 64) :
-    sha256 msg ⦃ r => bytes r = Spec.Sha256.hash (msgBytes msg) ⦄ := by
-  unfold sha256
+/-- The Rust `finish` computes the final hash state of the padded message from any initial value. -/
+@[step] theorem finish.spec (iv : Array U32 8#usize) (msg : Slice U8) (hlen : 8 * msg.length < 2 ^ 64) :
+    finish iv msg ⦃ r => words r = (blocks 64 (pad (msgBytes msg))).foldl Spec.Sha256.compress (words iv) ⦄ := by
+  unfold finish
   step with absorb.spec as ⟨ st, off, hoff, hst ⟩
   let* ⟨ rem, rem_post, rem_post1 ⟩ ← Usize.sub_spec
-  step with sha256_loop.spec as ⟨ block1, hb1 ⟩
+  step with finish_loop.spec as ⟨ block1, hb1 ⟩
   · intro k hk; simp only [zeros_get]; simp
   step with Array.index_mut_usize_spec as ⟨ x, back, hx, hback ⟩
   split
@@ -360,7 +371,7 @@ theorem sha256_spec (msg : Slice U8) (hlen : 8 * msg.length < 2 ^ 64) :
     have hb1' : ∀ k < 64, (block1.val[k]!).bv =
         if k < rem.val then ((msgBytes msg).drop off.val)[k]! else 0 := by
       intro k hk; rw [hb1 k hk]; split <;> simp [List.getElem!_eq_getElem?_getD, List.getElem?_drop]
-    rw [r_post, digestSpec, state2_post, hash_eq, msgBytes_length, ← hoff]
+    rw [r_post, fold_pad_eq, msgBytes_length, ← hoff]
     first
     | (rw [tail_long _ _ (by scalar_tac) (by scalar_tac) (by simp), List.foldl_append, ← hst]
        simp only [List.foldl_cons, List.foldl_nil, block10_post, block9_post, block8_post, block7_post,
@@ -370,5 +381,49 @@ theorem sha256_spec (msg : Slice U8) (hlen : 8 * msg.length < 2 ^ 64) :
        simp only [List.foldl_cons, List.foldl_nil, block10_post, block9_post, block8_post, block7_post,
          block6_post, block5_post, block4_post, block3_post, len_bytes, hL, hback,
          base_bytes block1 rem _ (by scalar_tac) hR hb1'])
+
+theorem sha256_spec (msg : Slice U8) (hlen : 8 * msg.length < 2 ^ 64) :
+    sha256 msg ⦃ r => bytes r = Spec.Sha256.hash (msgBytes msg) ⦄ := by
+  unfold sha256
+  step*
+  rw [r_post, digestSpec, a_post, H0_words]
+  rfl
+
+theorem H0_224_words : words H0_224 = Spec.Sha224.H₀ := by
+  unfold H0_224; rfl
+
+theorem sha224_loop.spec (full : Array U8 32#usize) (out : Array U8 28#usize) (i : Usize)
+    (hi : i.val ≤ 28) (hinv : ∀ k < i.val, out.val[k]! = full.val[k]!) :
+    sha224_loop full out i ⦃ r => ∀ k < 28, r.val[k]! = full.val[k]! ⦄ := by
+  unfold sha224_loop
+  split
+  · step*
+    intro k hk
+    subst a_post
+    by_cases hki : k = i.val
+    · subst hki
+      simp_lists [*]
+    · have := hinv k (by scalar_tac)
+      simp_lists at this ⊢
+      exact this
+  · simp only [WP.spec_ok]
+    intro k hk
+    exact hinv k (by scalar_tac)
+termination_by 28 - i.val
+decreasing_by scalar_decr_tac
+
+theorem sha224_spec (msg : Slice U8) (hlen : 8 * msg.length < 2 ^ 64) :
+    sha224 msg ⦃ r => bytes r = Spec.Sha224.hash (msgBytes msg) ⦄ := by
+  unfold sha224
+  step*
+  step with sha224_loop.spec as ⟨ r, hr ⟩
+  have hlen' : ((List.foldl Sha256.compress (words H0_224) (blocks 64 (pad (msgBytes msg)))).flatMap
+      wordToBE).length = 32 := by rw [← a_post, ← digestSpec, ← full_post]; simp [bytes]
+  apply list_ext_getElem! (n := 28) (by simp [bytes])
+    (by rw [Spec.Sha224.hash, ← H0_224_words, List.length_take, hlen']; rfl)
+  intro k hk
+  rw [bytes_getElem! _ _ (by simpa using hk), hr k hk, ← bytes_getElem! _ _ (by simp; omega), full_post,
+    digestSpec, a_post, Spec.Sha224.hash, ← H0_224_words]
+  simp [List.getElem!_eq_getElem?_getD, hk]
 
 end verissl.sha256

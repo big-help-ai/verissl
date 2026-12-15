@@ -1,13 +1,13 @@
 import Verissl.Spec.Bytes
 
 /-!
-# SHA-256 specification (FIPS 180-4)
+# SHA-256 and SHA-224 specification (FIPS 180-4)
 
-A direct transcription of FIPS PUB 180-4, *Secure Hash Standard*, August 2015, for SHA-256 on
-messages made of whole bytes. Section numbers refer to that document. Words are `BitVec 32`, so
+A direct transcription of FIPS PUB 180-4, *Secure Hash Standard*, August 2015, for SHA-256 and
+SHA-224 on messages made of whole bytes. Section numbers refer to that document. Words are `BitVec 32`, so
 `+` is addition modulo 2³² as the standard requires.
 
-This file is the trusted statement of what SHA-256 is. It is written for reading against the
+This file is the trusted statement of what SHA-256 and SHA-224 are. It is written for reading against the
 standard, not for speed, and is independent of the Rust code and of Aeneas.
 -/
 
@@ -82,3 +82,20 @@ def hash (M : List Byte) : List Byte :=
   ((blocks 64 (pad M)).foldl compress H₀).flatMap wordToBE
 
 end Spec.Sha256
+
+/-! ## SHA-224 (5.3.2 and 6.3)
+
+SHA-224 is SHA-256's computation (padding, schedule, compression) started from a different initial
+hash value, with the digest truncated to its leftmost 224 bits, that is the first 28 bytes. -/
+
+namespace Spec.Sha224
+
+/-- 5.3.2 Initial hash value. -/
+def H₀ : List Word :=
+  [0xc1059ed8, 0x367cd507, 0x3070dd17, 0xf70e5939, 0xffc00b31, 0x68581511, 0x64f98fa7, 0xbefa4fa4]
+
+/-- SHA-224 of a byte message (FIPS 180-4 requires its length in bits to be below 2⁶⁴). -/
+def hash (M : List Byte) : List Byte :=
+  (((blocks 64 (Sha256.pad M)).foldl Sha256.compress H₀).flatMap wordToBE).take 28
+
+end Spec.Sha224
