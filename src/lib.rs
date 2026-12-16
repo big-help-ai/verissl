@@ -14,6 +14,8 @@ pub mod bytes;
 pub mod chacha20;
 pub mod hkdf;
 pub mod hmac;
+pub mod md;
+pub mod sha1;
 pub mod poly1305;
 pub mod sha256;
 pub mod x25519;

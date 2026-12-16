@@ -20,6 +20,7 @@ int main(void) {
   for (size_t i = 0; i < sizeof lens / sizeof lens[0]; i++) {
     hex(SHA256(buf, lens[i], md), 32);
     hex(SHA224(buf, lens[i], md), 28);
+    hex(SHA1(buf, lens[i], md), 20);
     for (int key_len = 0; key_len <= 130; key_len += 65) {
       if (!HMAC(EVP_sha256(), buf + 500, key_len, buf, lens[i], md, &md_len)) return 1;
       hex(md, md_len);
@@ -27,5 +28,6 @@ int main(void) {
   }
   hex(SHA256((const unsigned char *)"abc", 3, NULL), 32); /* static output buffer */
   hex(SHA224((const unsigned char *)"abc", 3, NULL), 28);
+  hex(SHA1((const unsigned char *)"abc", 3, NULL), 20);
   return 0;
 }

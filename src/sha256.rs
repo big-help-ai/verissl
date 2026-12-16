@@ -1,5 +1,7 @@
 //! SHA-256 and SHA-224 (FIPS 180-4, sections 6.2 and 6.3).
 
+use crate::md::{load_block, tail};
+
 /// The round constants K₀ … K₆₃ (FIPS 180-4, section 4.2.2).
 pub const K: [u32; 64] = [
     0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5,
@@ -102,17 +104,6 @@ pub fn compress(state: [u32; 8], block: &[u8; 64]) -> [u32; 8] {
     out
 }
 
-/// Copies the 64 bytes of `msg` starting at `off` into a block.
-pub fn load_block(msg: &[u8], off: usize) -> [u8; 64] {
-    let mut block = [0u8; 64];
-    let mut i = 0;
-    while i < 64 {
-        block[i] = msg[off + i];
-        i += 1;
-    }
-    block
-}
-
 /// Compresses every full 64-byte block of `msg`, starting from `iv`, and returns the state and the
 /// number of bytes used.
 pub fn absorb(iv: [u32; 8], msg: &[u8]) -> ([u32; 8], usize) {
@@ -144,29 +135,14 @@ pub fn digest_bytes(state: [u32; 8]) -> [u8; 32] {
 /// The final hash state of a message whose length in bits fits in 64 bits, starting from `iv`
 /// (FIPS 180-4, sections 5.1.1 and 6.2): every block of the padded message compressed in turn.
 pub fn finish(iv: [u32; 8], msg: &[u8]) -> [u32; 8] {
-    let (mut state, off) = absorb(iv, msg);
-    let rem = msg.len() - off;
-    let mut block = [0u8; 64];
-    let mut i = 0;
-    while i < rem {
-        block[i] = msg[off + i];
-        i += 1;
+    let (state, off) = absorb(iv, msg);
+    let (last, extra, two) = tail(msg, off);
+    let state = compress(state, &last);
+    if two {
+        compress(state, &extra)
+    } else {
+        state
     }
-    block[rem] = 0x80;
-    if rem >= 56 {
-        state = compress(state, &block);
-        block = [0u8; 64];
-    }
-    let bit_len = (msg.len() as u64) * 8;
-    block[56] = (bit_len >> 56) as u8;
-    block[57] = (bit_len >> 48) as u8;
-    block[58] = (bit_len >> 40) as u8;
-    block[59] = (bit_len >> 32) as u8;
-    block[60] = (bit_len >> 24) as u8;
-    block[61] = (bit_len >> 16) as u8;
-    block[62] = (bit_len >> 8) as u8;
-    block[63] = bit_len as u8;
-    compress(state, &block)
 }
 
 /// SHA-256 of a message whose length in bits fits in 64 bits (FIPS 180-4, section 6.2).

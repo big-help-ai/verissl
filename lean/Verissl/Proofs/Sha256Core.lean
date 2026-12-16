@@ -307,4 +307,25 @@ decreasing_by scalar_decr_tac
   rw [words_getElem! _ _ (by scalar_tac), hr k hk]
   simp [words, hk]
 
+/-! ### Helpers shared with the other proofs -/
+
+theorem getElem!_append' {α} [Inhabited α] (A B : List α) (j : Nat) :
+    (A ++ B)[j]! = if j < A.length then A[j]! else B[j - A.length]! := by
+  split
+  · simp [List.getElem?_append_left (by assumption)]
+  · rename_i h
+    simp [List.getElem?_append_right (Nat.le_of_not_lt h)]
+
+/-- The message as the spec sees it. -/
+abbrev msgBytes (msg : Slice U8) : List Spec.Byte := msg.val.map (·.bv)
+
+theorem bytes_getElem! {n : Usize} (b : Array U8 n) (k : Nat) (hk : k < n.val) :
+    (bytes b)[k]! = (b.val[k]!).bv := by
+  have : k < b.val.length := by simp [hk]
+  simp [bytes, List.getElem?_eq_getElem this]
+
+@[simp] theorem msgBytes_length (msg : Slice U8) : (msgBytes msg).length = msg.length := by
+  simp [msgBytes, Slice.length]
+
+
 end verissl.sha256

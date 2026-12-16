@@ -8,7 +8,7 @@
 
 use std::{ptr, slice};
 
-use verissl::{aead, chacha20, hkdf, hmac, poly1305, sha256, x25519};
+use verissl::{aead, chacha20, hkdf, hmac, poly1305, sha1, sha256, x25519};
 
 #[cfg(feature = "compat")]
 mod compat;
@@ -44,6 +44,12 @@ pub unsafe extern "C" fn verissl_sha256(msg: *const u8, msg_len: usize, out: *mu
 #[no_mangle]
 pub unsafe extern "C" fn verissl_sha224(msg: *const u8, msg_len: usize, out: *mut u8) {
     output(out, &sha256::sha224(input(msg, msg_len)));
+}
+
+/// SHA-1 (FIPS 180-4), for legacy uses only: writes 20 bytes to `out`.
+#[no_mangle]
+pub unsafe extern "C" fn verissl_sha1(msg: *const u8, msg_len: usize, out: *mut u8) {
+    output(out, &sha1::sha1(input(msg, msg_len)));
 }
 
 /// HMAC-SHA256 (FIPS 198-1): writes 32 bytes to `out`.
