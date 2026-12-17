@@ -30,6 +30,17 @@ int main(void) {
   memset(b, 0, 32);
   if (X25519(out, a, b)) { printf("FAIL X25519 accepted a zero result\n"); fails++; }
 
+  /* SipHash reference vectors: key 00..0f, message 00..0e (the paper's example) and empty */
+  uint8_t sk[16], sm[15];
+  for (int i = 0; i < 16; i++) sk[i] = (uint8_t)i;
+  for (int i = 0; i < 15; i++) sm[i] = (uint8_t)i;
+  uint64_t skw[2] = {0x0706050403020100ULL, 0x0f0e0d0c0b0a0908ULL};
+  if (SIPHASH_24(skw, sm, 15) != 0xa129ca6149be45e5ULL) { printf("FAIL SIPHASH_24\n"); fails++; }
+  verissl_siphash(sk, sm, 15, 2, 4, out);
+  expect("verissl_siphash", out, "e545be4961ca29a1");
+  verissl_siphash128(sk, NULL, 0, 2, 4, out);
+  expect("verissl_siphash128", out, "a3817f04ba25a8e66df67214c7550293");
+
   /* RFC 5869 test case 1 */
   uint8_t ikm[22], salt[13], info[10];
   memset(ikm, 0x0b, sizeof ikm);

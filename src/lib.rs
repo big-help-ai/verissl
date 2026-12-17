@@ -18,4 +18,5 @@ pub mod md;
 pub mod sha1;
 pub mod poly1305;
 pub mod sha256;
+pub mod siphash;
 pub mod x25519;

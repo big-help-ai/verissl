@@ -1,4 +1,4 @@
-/* C API for verissl: SHA-256, SHA-224, SHA-1 (legacy), HMAC-SHA256, HKDF-SHA256, ChaCha20, Poly1305, ChaCha20-Poly1305
+/* C API for verissl: SHA-256, SHA-224, SHA-1 (legacy), SipHash, HMAC-SHA256, HKDF-SHA256, ChaCha20, Poly1305, ChaCha20-Poly1305
  * and X25519, each proven correct in Lean (see the repository README). The C glue in capi/ is
  * not proven. Inputs of length 0 may be NULL. */
 #ifndef VERISSL_H
@@ -32,6 +32,11 @@ void verissl_chacha20_poly1305_seal(const uint8_t key[32], const uint8_t nonce[1
 int verissl_chacha20_poly1305_open(const uint8_t key[32], const uint8_t nonce[12],
                                    const uint8_t *aad, size_t aad_len, const uint8_t *ct,
                                    size_t ct_len, const uint8_t tag[16], uint8_t *pt);
+/* SipHash-c-d with an 8- or 16-byte tag; SipHash-2-4 is c = 2, d = 4. */
+void verissl_siphash(const uint8_t key[16], const uint8_t *msg, size_t msg_len, size_t c, size_t d,
+                     uint8_t out[8]);
+void verissl_siphash128(const uint8_t key[16], const uint8_t *msg, size_t msg_len, size_t c, size_t d,
+                        uint8_t out[16]);
 void verissl_x25519(uint8_t out[32], const uint8_t scalar[32], const uint8_t u[32]);
 
 /* BoringSSL-compatible names (built with the default "compat" feature). The OpenSSL-compatible
@@ -43,6 +48,7 @@ const EVP_MD *EVP_sha256(void);
 int X25519(uint8_t out_shared_key[32], const uint8_t private_key[32],
            const uint8_t peer_public_value[32]);
 void X25519_public_from_private(uint8_t out_public_value[32], const uint8_t private_key[32]);
+uint64_t SIPHASH_24(const uint64_t key[2], const uint8_t *input, size_t input_len);
 void CRYPTO_chacha_20(uint8_t *out, const uint8_t *in, size_t in_len, const uint8_t key[32],
                       const uint8_t nonce[12], uint32_t counter);
 int HKDF(uint8_t *out_key, size_t out_len, const EVP_MD *digest, const uint8_t *secret,

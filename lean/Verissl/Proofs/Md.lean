@@ -46,19 +46,25 @@ decreasing_by scalar_decr_tac
   simp [hk, List.getElem?_drop]
 
 
-theorem blocks_take_succ (M : List Spec.Byte) (off : Nat) (h0 : off % 64 = 0) (h : off + 64 ≤ M.length) :
-    blocks 64 (M.take (off + 64)) = blocks 64 (M.take off) ++ [(M.drop off).take 64] := by
+/-- The first `off + n` bytes in blocks of `n`: those of the first `off`, then one more block. -/
+theorem blocks_take_succ {n : Nat} (M : List Spec.Byte) (off : Nat) (h0 : off % n = 0)
+    (h : off + n ≤ M.length) (hn : 0 < n := by omega) :
+    blocks n (M.take (off + n)) = blocks n (M.take off) ++ [(M.drop off).take n] := by
+  obtain ⟨q, rfl⟩ := Nat.dvd_of_mod_eq_zero h0
   unfold blocks
   rw [List.length_take, List.length_take, Nat.min_eq_left h, Nat.min_eq_left (by omega),
-    show (off + 64) / 64 = off / 64 + 1 by omega, List.range_succ, List.map_append]
+    show (n * q + n) / n = q + 1 by rw [← Nat.mul_succ, Nat.mul_div_cancel_left _ hn],
+    Nat.mul_div_cancel_left _ hn, List.range_succ, List.map_append]
   congr 1
   · apply List.map_congr_left
     intro i hi
     simp only [List.mem_range] at hi
+    have : n * (i + 1) ≤ n * q := Nat.mul_le_mul_left _ hi
+    rw [Nat.mul_succ] at this
     rw [List.drop_take, List.drop_take, List.take_take, List.take_take]
-    rw [Nat.min_eq_left (show 64 ≤ off + 64 - 64 * i by omega),
-      Nat.min_eq_left (show 64 ≤ off - 64 * i by omega)]
-  · simp only [List.map_cons, List.map_nil, show 64 * (off / 64) = off by omega]
+    rw [Nat.min_eq_left (show n ≤ n * q + n - n * i by omega),
+      Nat.min_eq_left (show n ≤ n * q - n * i by omega)]
+  · simp only [List.map_cons, List.map_nil]
     rw [List.drop_take, List.take_take]
     simp
 
@@ -90,20 +96,24 @@ decreasing_by scalar_decr_tac
 
 /-! ### Padding, on the spec side -/
 
-theorem blocks_append (A B : List Spec.Byte) (hA : A.length % 64 = 0) :
-    blocks 64 (A ++ B) = blocks 64 A ++ blocks 64 B := by
+theorem blocks_append {n : Nat} (A B : List Spec.Byte) (hA : A.length % n = 0) (hn : 0 < n := by omega) :
+    blocks n (A ++ B) = blocks n A ++ blocks n B := by
+  obtain ⟨q, hq⟩ := Nat.dvd_of_mod_eq_zero hA
   unfold blocks
-  rw [List.length_append, show (A.length + B.length) / 64 = A.length / 64 + B.length / 64 by omega,
-    List.range_add, List.map_append, List.map_map]
+  rw [List.length_append, hq, Nat.mul_add_div hn, Nat.mul_div_cancel_left _ hn, List.range_add,
+    List.map_append, List.map_map]
   congr 1
   · apply List.map_congr_left
     intro i hi
     simp only [List.mem_range] at hi
+    have : n * (i + 1) ≤ n * q := Nat.mul_le_mul_left _ hi
+    rw [Nat.mul_succ] at this
     rw [List.drop_append_of_le_length (by omega), List.take_append_of_le_length (by simp; omega)]
   · apply List.map_congr_left
     intro j hj
-    simp only [Function.comp, List.drop_append, show 64 * (A.length / 64 + j) - A.length = 64 * j by omega,
-      List.drop_eq_nil_of_le (show A.length ≤ 64 * (A.length / 64 + j) by omega), List.nil_append]
+    have : n * (q + j) = n * q + n * j := Nat.mul_add _ _ _
+    simp only [Function.comp, List.drop_append, hq, this, Nat.add_sub_cancel_left]
+    rw [List.drop_eq_nil_of_le (show A.length ≤ n * q + n * j by omega), List.nil_append]
 
 theorem blocks_64 (T : List Spec.Byte) (h : T.length = 64) : blocks 64 T = [T] := by
   simp [blocks, h]

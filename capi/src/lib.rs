@@ -8,7 +8,7 @@
 
 use std::{ptr, slice};
 
-use verissl::{aead, chacha20, hkdf, hmac, poly1305, sha1, sha256, x25519};
+use verissl::{aead, chacha20, hkdf, hmac, poly1305, sha1, sha256, siphash, x25519};
 
 #[cfg(feature = "compat")]
 mod compat;
@@ -153,6 +153,18 @@ pub unsafe extern "C" fn verissl_chacha20_poly1305_open(
         }
         None => 0,
     }
+}
+
+/// SipHash-c-d (8-byte tag) of `msg` under the 16-byte `key`; SipHash-2-4 is `c = 2`, `d = 4`.
+#[no_mangle]
+pub unsafe extern "C" fn verissl_siphash(key: *const u8, msg: *const u8, msg_len: usize, c: usize, d: usize, out: *mut u8) {
+    output(out, &siphash::siphash(array(key), input(msg, msg_len), c, d));
+}
+
+/// SipHash-c-d with a 16-byte tag.
+#[no_mangle]
+pub unsafe extern "C" fn verissl_siphash128(key: *const u8, msg: *const u8, msg_len: usize, c: usize, d: usize, out: *mut u8) {
+    output(out, &siphash::siphash128(array(key), input(msg, msg_len), c, d));
 }
 
 /// X25519 (RFC 7748): writes the 32-byte result of `scalar` times the point `u` to `out`.

@@ -1715,6 +1715,245 @@ def sha256.sha224 (msg : Slice Std.U8) : Result (Array Std.U8 28#usize) := do
   let out := Array.repeat 28#usize 0#u8
   sha256.sha224_loop full out 0#usize
 
+/-- [verissl::siphash::sip_round]:
+    Source: 'src/siphash.rs', lines 9:0-20:1
+    Visibility: public -/
+def siphash.sip_round
+  (v : Array Std.U64 4#usize) : Result (Array Std.U64 4#usize) := do
+  let i ← Array.index_usize v 0#usize
+  let i1 ← Array.index_usize v 1#usize
+  let v0 ← lift (core.num.U64.wrapping_add i i1)
+  let i2 ← lift (core.num.U64.rotate_left i1 13#u32)
+  let v1 ← lift (i2 ^^^ v0)
+  let v01 ← lift (core.num.U64.rotate_left v0 32#u32)
+  let i3 ← Array.index_usize v 2#usize
+  let i4 ← Array.index_usize v 3#usize
+  let v2 ← lift (core.num.U64.wrapping_add i3 i4)
+  let i5 ← lift (core.num.U64.rotate_left i4 16#u32)
+  let v3 ← lift (i5 ^^^ v2)
+  let v02 ← lift (core.num.U64.wrapping_add v01 v3)
+  let i6 ← lift (core.num.U64.rotate_left v3 21#u32)
+  let v31 ← lift (i6 ^^^ v02)
+  let v21 ← lift (core.num.U64.wrapping_add v2 v1)
+  let i7 ← lift (core.num.U64.rotate_left v1 17#u32)
+  let v11 ← lift (i7 ^^^ v21)
+  let i8 ← lift (core.num.U64.rotate_left v21 32#u32)
+  ok (Array.make 4#usize [ v02, v11, i8, v31 ])
+
+/-- [verissl::siphash::rounds]: loop 0:
+    Source: 'src/siphash.rs', lines 26:4-29:5
+    Visibility: public -/
+@[rust_loop]
+def siphash.rounds_loop
+  (n : Std.Usize) (s : Array Std.U64 4#usize) (i : Std.Usize) :
+  Result (Array Std.U64 4#usize)
+  := do
+  if i < n
+  then
+    let s1 ← siphash.sip_round s
+    let i1 ← i + 1#usize
+    siphash.rounds_loop n s1 i1
+  else ok s
+partial_fixpoint
+
+/-- [verissl::siphash::rounds]:
+    Source: 'src/siphash.rs', lines 23:0-31:1
+    Visibility: public -/
+@[reducible]
+def siphash.rounds
+  (v : Array Std.U64 4#usize) (n : Std.Usize) :
+  Result (Array Std.U64 4#usize)
+  := do
+  siphash.rounds_loop n v 0#usize
+
+/-- [verissl::siphash::absorb_word]:
+    Source: 'src/siphash.rs', lines 34:0-37:1
+    Visibility: public -/
+def siphash.absorb_word
+  (v : Array Std.U64 4#usize) (m : Std.U64) (c : Std.Usize) :
+  Result (Array Std.U64 4#usize)
+  := do
+  let i ← Array.index_usize v 0#usize
+  let i1 ← Array.index_usize v 1#usize
+  let i2 ← Array.index_usize v 2#usize
+  let i3 ← Array.index_usize v 3#usize
+  let i4 ← lift (i3 ^^^ m)
+  let s ← siphash.rounds (Array.make 4#usize [ i, i1, i2, i4 ]) c
+  let i5 ← Array.index_usize s 0#usize
+  let i6 ← lift (i5 ^^^ m)
+  let i7 ← Array.index_usize s 1#usize
+  let i8 ← Array.index_usize s 2#usize
+  let i9 ← Array.index_usize s 3#usize
+  ok (Array.make 4#usize [ i6, i7, i8, i9 ])
+
+/-- [verissl::siphash::init]:
+    Source: 'src/siphash.rs', lines 41:0-51:1
+    Visibility: public -/
+def siphash.init
+  (key : Array Std.U8 16#usize) (wide : Bool) :
+  Result (Array Std.U64 4#usize)
+  := do
+  let s ← lift (Array.to_slice key)
+  let i ← poly1305.load_le s 0#usize 8#usize
+  let k0 ← lift (UScalar.cast .U64 i)
+  let s1 ← lift (Array.to_slice key)
+  let i1 ← poly1305.load_le s1 8#usize 8#usize
+  let k1 ← lift (UScalar.cast .U64 i1)
+  let v1 ← lift (k1 ^^^ 7237128888997146477#u64)
+  let i2 ← lift (k0 ^^^ 8317987319222330741#u64)
+  let i3 ← if wide
+             then ok (v1 ^^^ 238#u64)
+             else ok v1
+  let i4 ← lift (k0 ^^^ 7816392313619706465#u64)
+  let i5 ← lift (k1 ^^^ 8387220255154660723#u64)
+  ok (Array.make 4#usize [ i2, i3, i4, i5 ])
+
+/-- [verissl::siphash::absorb]: loop 0:
+    Source: 'src/siphash.rs', lines 58:4-61:5
+    Visibility: public -/
+@[rust_loop]
+def siphash.absorb_loop
+  (msg : Slice Std.U8) (c : Std.Usize) (s : Array Std.U64 4#usize)
+  (off : Std.Usize) :
+  Result ((Array Std.U64 4#usize) × Std.Usize)
+  := do
+  let i := Slice.len msg
+  let i1 ← i - off
+  if i1 >= 8#usize
+  then
+    let i2 ← poly1305.load_le msg off 8#usize
+    let i3 ← lift (UScalar.cast .U64 i2)
+    let s1 ← siphash.absorb_word s i3 c
+    let off1 ← off + 8#usize
+    siphash.absorb_loop msg c s1 off1
+  else ok (s, off)
+partial_fixpoint
+
+/-- [verissl::siphash::absorb]:
+    Source: 'src/siphash.rs', lines 55:0-64:1
+    Visibility: public -/
+def siphash.absorb
+  (v : Array Std.U64 4#usize) (msg : Slice Std.U8) (c : Std.Usize) :
+  Result (Array Std.U64 4#usize)
+  := do
+  let (s, off) ← siphash.absorb_loop msg c v 0#usize
+  let i := Slice.len msg
+  let i1 ← i - off
+  let i2 ← poly1305.load_le msg off i1
+  let i3 ← lift (UScalar.cast .U64 i2)
+  let i4 := Slice.len msg
+  let i5 ← lift (UScalar.cast .U64 i4)
+  let i6 ← i5 <<< 56#i32
+  let last ← lift (i3 ||| i6)
+  siphash.absorb_word s last c
+
+/-- [verissl::siphash::finalize]:
+    Source: 'src/siphash.rs', lines 67:0-70:1
+    Visibility: public -/
+def siphash.finalize
+  (v : Array Std.U64 4#usize) (x : Std.U64) (d : Std.Usize) :
+  Result ((Array Std.U64 4#usize) × Std.U64)
+  := do
+  let i ← Array.index_usize v 0#usize
+  let i1 ← Array.index_usize v 1#usize
+  let i2 ← Array.index_usize v 2#usize
+  let i3 ← lift (i2 ^^^ x)
+  let i4 ← Array.index_usize v 3#usize
+  let s ← siphash.rounds (Array.make 4#usize [ i, i1, i3, i4 ]) d
+  let i5 ← Array.index_usize s 0#usize
+  let i6 ← Array.index_usize s 1#usize
+  let i7 ← lift (i5 ^^^ i6)
+  let i8 ← Array.index_usize s 2#usize
+  let i9 ← lift (i7 ^^^ i8)
+  let i10 ← Array.index_usize s 3#usize
+  let i11 ← lift (i9 ^^^ i10)
+  ok (s, i11)
+
+/-- [verissl::siphash::store_le]: loop 0:
+    Source: 'src/siphash.rs', lines 76:4-79:5
+    Visibility: public -/
+@[rust_loop]
+def siphash.store_le_loop
+  (x : Std.U64) (out : Array Std.U8 8#usize) (i : Std.Usize) :
+  Result (Array Std.U8 8#usize)
+  := do
+  if i < 8#usize
+  then
+    let i1 ← 8#usize * i
+    let i2 ← x >>> i1
+    let i3 ← lift (UScalar.cast .U8 i2)
+    let a ← Array.update out i i3
+    let i4 ← i + 1#usize
+    siphash.store_le_loop x a i4
+  else ok out
+partial_fixpoint
+
+/-- [verissl::siphash::store_le]:
+    Source: 'src/siphash.rs', lines 73:0-81:1
+    Visibility: public -/
+def siphash.store_le (x : Std.U64) : Result (Array Std.U8 8#usize) := do
+  let out := Array.repeat 8#usize 0#u8
+  siphash.store_le_loop x out 0#usize
+
+/-- [verissl::siphash::siphash]:
+    Source: 'src/siphash.rs', lines 84:0-88:1
+    Visibility: public -/
+def siphash.siphash
+  (key : Array Std.U8 16#usize) (msg : Slice Std.U8) (c : Std.Usize)
+  (d : Std.Usize) :
+  Result (Array Std.U8 8#usize)
+  := do
+  let a ← siphash.init key false
+  let v ← siphash.absorb a msg c
+  let (_, h) ← siphash.finalize v 255#u64 d
+  siphash.store_le h
+
+/-- [verissl::siphash::siphash128]: loop 0:
+    Source: 'src/siphash.rs', lines 99:4-102:5
+    Visibility: public -/
+@[rust_loop]
+def siphash.siphash128_loop
+  (lo : Array Std.U8 8#usize) (hi : Array Std.U8 8#usize)
+  (out : Array Std.U8 16#usize) (i : Std.Usize) :
+  Result (Array Std.U8 16#usize)
+  := do
+  if i < 16#usize
+  then
+    let i1 ←
+      if i < 8#usize
+      then Array.index_usize lo i
+      else do
+           let i2 ← i - 8#usize
+           Array.index_usize hi i2
+    let a ← Array.update out i i1
+    let i2 ← i + 1#usize
+    siphash.siphash128_loop lo hi a i2
+  else ok out
+partial_fixpoint
+
+/-- [verissl::siphash::siphash128]:
+    Source: 'src/siphash.rs', lines 91:0-104:1
+    Visibility: public -/
+def siphash.siphash128
+  (key : Array Std.U8 16#usize) (msg : Slice Std.U8) (c : Std.Usize)
+  (d : Std.Usize) :
+  Result (Array Std.U8 16#usize)
+  := do
+  let a ← siphash.init key true
+  let v ← siphash.absorb a msg c
+  let (s, h0) ← siphash.finalize v 238#u64 d
+  let i ← Array.index_usize s 0#usize
+  let i1 ← Array.index_usize s 1#usize
+  let i2 ← lift (i1 ^^^ 221#u64)
+  let i3 ← Array.index_usize s 2#usize
+  let i4 ← Array.index_usize s 3#usize
+  let (_, h1) ←
+    siphash.finalize (Array.make 4#usize [ i, i2, i3, i4 ]) 0#u64 d
+  let lo ← siphash.store_le h0
+  let hi ← siphash.store_le h1
+  let out := Array.repeat 16#usize 0#u8
+  siphash.siphash128_loop lo hi out 0#usize
+
 /-- [verissl::x25519::M51]
     Source: 'src/x25519.rs', lines 9:0-9:33 -/
 @[global_simps, irreducible] def x25519.M51 : Std.U64 := 2251799813685247#u64

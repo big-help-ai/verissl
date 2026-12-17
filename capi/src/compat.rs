@@ -1,5 +1,5 @@
 //! Entry points with the names and signatures of OpenSSL (`SHA256`, `SHA224`, `SHA1`, `HMAC`, `EVP_sha256`) and
-//! BoringSSL (`X25519`, `X25519_public_from_private`, `CRYPTO_chacha_20`, `HKDF`,
+//! BoringSSL (`X25519`, `X25519_public_from_private`, `SIPHASH_24`, `CRYPTO_chacha_20`, `HKDF`,
 //! `HKDF_extract`, `HKDF_expand`), so C code written against those calls can link against
 //! verissl instead. Only SHA-256 is available as a digest: any other `EVP_MD` is refused.
 
@@ -99,6 +99,17 @@ pub unsafe extern "C" fn X25519_public_from_private(out_public_value: *mut u8, p
     let mut base = [0u8; 32];
     base[0] = 9;
     verissl_x25519(out_public_value, private_key, base.as_ptr());
+}
+
+/// BoringSSL `SIPHASH_24`: the key as two words, the 8-byte tag as a word (little-endian).
+#[no_mangle]
+pub unsafe extern "C" fn SIPHASH_24(key: *const u64, input: *const u8, input_len: usize) -> u64 {
+    let mut k = [0u8; 16];
+    k[..8].copy_from_slice(&(*key).to_le_bytes());
+    k[8..].copy_from_slice(&(*key.add(1)).to_le_bytes());
+    let mut tag = [0u8; 8];
+    verissl_siphash(k.as_ptr(), input, input_len, 2, 4, tag.as_mut_ptr());
+    u64::from_le_bytes(tag)
 }
 
 /// BoringSSL `CRYPTO_chacha_20`.

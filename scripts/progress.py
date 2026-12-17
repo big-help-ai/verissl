@@ -31,6 +31,7 @@ PROVEN = {
     ("digest", "SHA2-256"): ["sha256_correct"],
     ("digest", "SHA2-224"): ["sha224_correct"],
     ("digest", "SHA1"): ["sha1_correct"],
+    ("mac", "SIPHASH"): ["siphash_correct", "siphash128_correct"],
     ("cipher", "ChaCha20"): ["chacha20_correct"],
     ("cipher", "ChaCha20-Poly1305"): ["aead_seal_correct", "aead_open_correct"],
     ("mac", "POLY1305"): ["poly1305_correct"],

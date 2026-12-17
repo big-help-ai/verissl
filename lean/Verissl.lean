@@ -1,6 +1,7 @@
 import Verissl.Extracted.Funs
 import Verissl.Spec.Sha256
 import Verissl.Spec.Sha1
+import Verissl.Spec.Siphash
 import Verissl.Spec.Hmac
 import Verissl.Spec.Hkdf
 import Verissl.Spec.Chacha20
@@ -9,6 +10,7 @@ import Verissl.Spec.Aead
 import Verissl.Spec.X25519
 import Verissl.SpecTests.Sha256
 import Verissl.SpecTests.Sha1
+import Verissl.SpecTests.Siphash
 import Verissl.SpecTests.Hmac
 import Verissl.SpecTests.Hkdf
 import Verissl.SpecTests.Chacha20
@@ -18,6 +20,7 @@ import Verissl.SpecTests.X25519
 import Verissl.Proofs.Md
 import Verissl.Proofs.Sha256
 import Verissl.Proofs.Sha1
+import Verissl.Proofs.Siphash
 import Verissl.Proofs.Bytes
 import Verissl.Proofs.Hmac
 import Verissl.Proofs.Hkdf
