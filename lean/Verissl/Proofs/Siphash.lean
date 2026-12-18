@@ -126,8 +126,8 @@ theorem key_slice (key : Array U8 16#usize) : msgBytes (Array.to_slice key) = by
     simp_lists
 
 theorem store_le_loop.spec (x : U64) (out : Array U8 8#usize) (i : Usize) (hi : i.val ≤ 8)
-    (hinv : ∀ k < i.val, (out.val[k]!).bv = (toLE64 x.bv)[k]!) :
-    store_le_loop x out i ⦃ r => ∀ k < 8, (r.val[k]!).bv = (toLE64 x.bv)[k]! ⦄ := by
+    (hinv : ∀ k < i.val, (out.val[k]!).bv = (u64ToLE x.bv)[k]!) :
+    store_le_loop x out i ⦃ r => ∀ k < 8, (r.val[k]!).bv = (u64ToLE x.bv)[k]! ⦄ := by
   unfold store_le_loop
   split
   · step*
@@ -137,7 +137,7 @@ theorem store_le_loop.spec (x : U64) (out : Array U8 8#usize) (i : Usize) (hi : 
     · subst hki
       simp_lists
       simp only [i3_post, md.cast_u8_bv, i2_post1, i1_post]
-      simp only [toLE64, List.getElem!_eq_getElem?_getD, List.getElem?_map, List.getElem?_range
+      simp only [u64ToLE, List.getElem!_eq_getElem?_getD, List.getElem?_map, List.getElem?_range
         (show i.val < 8 by scalar_tac), Option.map_some, Option.getD_some]
       ext j hj
       simp
@@ -150,10 +150,10 @@ theorem store_le_loop.spec (x : U64) (out : Array U8 8#usize) (i : Usize) (hi : 
 termination_by 8 - i.val
 decreasing_by scalar_decr_tac
 
-@[step] theorem store_le.spec (x : U64) : store_le x ⦃ r => bytes r = toLE64 x.bv ⦄ := by
+@[step] theorem store_le.spec (x : U64) : store_le x ⦃ r => bytes r = u64ToLE x.bv ⦄ := by
   unfold store_le
   step with store_le_loop.spec as ⟨ r, hr ⟩
-  apply list_ext_getElem! (n := 8) (by simp [bytes]) (by simp [toLE64])
+  apply list_ext_getElem! (n := 8) (by simp [bytes]) (by simp [u64ToLE])
   intro k hk
   rw [bytes_getElem! _ _ (by simpa using hk), hr k hk]
 

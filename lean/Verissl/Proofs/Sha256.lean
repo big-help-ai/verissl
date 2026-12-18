@@ -129,10 +129,14 @@ decreasing_by scalar_decr_tac
     finish iv msg ⦃ r => words r = (blocks 64 (pad (msgBytes msg))).foldl Spec.Sha256.compress (words iv) ⦄ := by
   unfold finish
   step with absorb.spec as ⟨ st, off, hoff, hst ⟩
+  step with md.be_bit_len.spec as ⟨ L, hL ⟩
   step with md.tail.spec as ⟨ last, extra, two, ht ⟩
+  have hpad : Spec.Sha256.pad (msgBytes msg) = md.padded (msgBytes msg) (bytes L) := by
+    rw [hL, md.padded, Spec.Sha256.pad]
+    simp
   step*
   all_goals
-    rw [ht, List.foldl_append, ← hst]
+    rw [hpad, ht, List.foldl_append, ← hst]
     simp [*]
 
 theorem sha256_spec (msg : Slice U8) (hlen : 8 * msg.length < 2 ^ 64) :

@@ -309,10 +309,14 @@ theorem sha1_spec (msg : Slice U8) (hlen : 8 * msg.length < 2 ^ 64) :
     sha1 msg ⦃ r => bytes r = Spec.Sha1.hash (msgBytes msg) ⦄ := by
   unfold sha1
   step with absorb.spec as ⟨ st, off, hoff, hst ⟩
+  step with md.be_bit_len.spec as ⟨ L, hL ⟩
   step with md.tail.spec as ⟨ last, extra, two, ht ⟩
+  have hpad : Spec.Sha256.pad (msgBytes msg) = md.padded (msgBytes msg) (bytes L) := by
+    rw [hL, md.padded, Spec.Sha256.pad]
+    simp
   step*
   all_goals
-    rw [r_post, Spec.Sha1.hash, ht, List.foldl_append, ← hst]
+    rw [r_post, Spec.Sha1.hash, hpad, ht, List.foldl_append, ← hst]
     simp [digestSpec, *]
 
 end verissl.sha1

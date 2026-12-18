@@ -35,9 +35,6 @@ def sipRound (v : List W) : List W :=
 /-- A 64-bit word from bytes, least significant first. -/
 def le64 (b : List Byte) : W := BitVec.ofNat 64 (leBytesToNum b)
 
-/-- The 8 bytes of a word, least significant first. -/
-def toLE64 (x : W) : List Byte := (List.range 8).map fun i => x.extractLsb' (8 * i) 8
-
 /-- 2.2 Initialization from the 16-byte key k = k₀ ‖ k₁ (`wide` for the 16-byte output). -/
 def init (k : List Byte) (wide : Bool) : List W :=
   let k0 := le64 (k.take 8); let k1 := le64 (k.drop 8)
@@ -64,13 +61,13 @@ def fold (s : List W) : W := s[0]! ^^^ s[1]! ^^^ s[2]! ^^^ s[3]!
 /-- SipHash-c-d with an 8-byte output (2.2 finalization: v₂ ^= 0xff, d SipRounds). -/
 def mac (c d : Nat) (k m : List Byte) : List Byte :=
   let v := absorb c (init k false) m
-  toLE64 (fold (Nat.repeat sipRound d [v[0]!, v[1]!, v[2]! ^^^ 0xff, v[3]!]))
+  u64ToLE (fold (Nat.repeat sipRound d [v[0]!, v[1]!, v[2]! ^^^ 0xff, v[3]!]))
 
 /-- SipHash-c-d with a 16-byte output (reference implementation). -/
 def mac128 (c d : Nat) (k m : List Byte) : List Byte :=
   let v := absorb c (init k true) m
   let s := Nat.repeat sipRound d [v[0]!, v[1]!, v[2]! ^^^ 0xee, v[3]!]
   let s' := Nat.repeat sipRound d [s[0]!, s[1]! ^^^ 0xdd, s[2]!, s[3]!]
-  toLE64 (fold s) ++ toLE64 (fold s')
+  u64ToLE (fold s) ++ u64ToLE (fold s')
 
 end Spec.Siphash

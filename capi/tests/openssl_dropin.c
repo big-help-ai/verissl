@@ -1,7 +1,10 @@
 /* Written only against OpenSSL's API. capi/test.sh links it once against real libcrypto and once
  * against verissl (and nothing else), and checks that both print the same output. */
+/* OpenSSL 3 deprecates MD5() but still exports it; the test calls it like legacy code does. */
+#define OPENSSL_SUPPRESS_DEPRECATED
 #include <openssl/evp.h>
 #include <openssl/hmac.h>
+#include <openssl/md5.h>
 #include <openssl/sha.h>
 #include <stdio.h>
 #include <string.h>
@@ -21,6 +24,7 @@ int main(void) {
     hex(SHA256(buf, lens[i], md), 32);
     hex(SHA224(buf, lens[i], md), 28);
     hex(SHA1(buf, lens[i], md), 20);
+    hex(MD5(buf, lens[i], md), 16);
     for (int key_len = 0; key_len <= 130; key_len += 65) {
       if (!HMAC(EVP_sha256(), buf + 500, key_len, buf, lens[i], md, &md_len)) return 1;
       hex(md, md_len);
@@ -29,5 +33,6 @@ int main(void) {
   hex(SHA256((const unsigned char *)"abc", 3, NULL), 32); /* static output buffer */
   hex(SHA224((const unsigned char *)"abc", 3, NULL), 28);
   hex(SHA1((const unsigned char *)"abc", 3, NULL), 20);
+  hex(MD5((const unsigned char *)"abc", 3, NULL), 16);
   return 0;
 }

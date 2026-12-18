@@ -1129,35 +1129,28 @@ def sha256.absorb
     Source: 'src/md.rs', lines 17:0-28:1
     Visibility: public -/
 def md.with_len
-  (block : Array Std.U8 64#usize) (bit_len : Std.U64) :
+  (block : Array Std.U8 64#usize) (len : Array Std.U8 8#usize) :
   Result (Array Std.U8 64#usize)
   := do
-  let i ← bit_len >>> 56#i32
-  let i1 ← lift (UScalar.cast .U8 i)
-  let block1 ← Array.update block 56#usize i1
-  let i2 ← bit_len >>> 48#i32
-  let i3 ← lift (UScalar.cast .U8 i2)
-  let block2 ← Array.update block1 57#usize i3
-  let i4 ← bit_len >>> 40#i32
-  let i5 ← lift (UScalar.cast .U8 i4)
-  let block3 ← Array.update block2 58#usize i5
-  let i6 ← bit_len >>> 32#i32
-  let i7 ← lift (UScalar.cast .U8 i6)
-  let block4 ← Array.update block3 59#usize i7
-  let i8 ← bit_len >>> 24#i32
-  let i9 ← lift (UScalar.cast .U8 i8)
-  let block5 ← Array.update block4 60#usize i9
-  let i10 ← bit_len >>> 16#i32
-  let i11 ← lift (UScalar.cast .U8 i10)
-  let block6 ← Array.update block5 61#usize i11
-  let i12 ← bit_len >>> 8#i32
-  let i13 ← lift (UScalar.cast .U8 i12)
-  let block7 ← Array.update block6 62#usize i13
-  let i14 ← lift (UScalar.cast .U8 bit_len)
-  Array.update block7 63#usize i14
+  let i ← Array.index_usize len 0#usize
+  let block1 ← Array.update block 56#usize i
+  let i1 ← Array.index_usize len 1#usize
+  let block2 ← Array.update block1 57#usize i1
+  let i2 ← Array.index_usize len 2#usize
+  let block3 ← Array.update block2 58#usize i2
+  let i3 ← Array.index_usize len 3#usize
+  let block4 ← Array.update block3 59#usize i3
+  let i4 ← Array.index_usize len 4#usize
+  let block5 ← Array.update block4 60#usize i4
+  let i5 ← Array.index_usize len 5#usize
+  let block6 ← Array.update block5 61#usize i5
+  let i6 ← Array.index_usize len 6#usize
+  let block7 ← Array.update block6 62#usize i6
+  let i7 ← Array.index_usize len 7#usize
+  Array.update block7 63#usize i7
 
 /-- [verissl::md::tail]: loop 0:
-    Source: 'src/md.rs', lines 37:4-40:5
+    Source: 'src/md.rs', lines 67:4-70:5
     Visibility: public -/
 @[rust_loop]
 def md.tail_loop
@@ -1176,10 +1169,10 @@ def md.tail_loop
 partial_fixpoint
 
 /-- [verissl::md::tail]:
-    Source: 'src/md.rs', lines 33:0-48:1
+    Source: 'src/md.rs', lines 63:0-77:1
     Visibility: public -/
 def md.tail
-  (msg : Slice Std.U8) (off : Std.Usize) :
+  (msg : Slice Std.U8) (off : Std.Usize) (len : Array Std.U8 8#usize) :
   Result ((Array Std.U8 64#usize) × (Array Std.U8 64#usize) × Bool)
   := do
   let i := Slice.len msg
@@ -1187,20 +1180,40 @@ def md.tail
   let block := Array.repeat 64#usize 0#u8
   let block1 ← md.tail_loop msg off rem block 0#usize
   let (_, index_mut_back) ← Array.index_mut_usize block1 rem
-  let i1 := Slice.len msg
-  let i2 ← lift (UScalar.cast .U64 i1)
-  let bit_len ← i2 * 8#u64
   if rem >= 56#usize
   then
     let block2 := index_mut_back 128#u8
     let a := Array.repeat 64#usize 0#u8
-    let a1 ← md.with_len a bit_len
+    let a1 ← md.with_len a len
     ok (block2, a1, true)
   else
     let block2 := index_mut_back 128#u8
-    let a ← md.with_len block2 bit_len
+    let a ← md.with_len block2 len
     let a1 := Array.repeat 64#usize 0#u8
     ok (a, a1, false)
+
+/-- [verissl::md::be_bit_len]:
+    Source: 'src/md.rs', lines 31:0-43:1
+    Visibility: public -/
+def md.be_bit_len (n : Std.Usize) : Result (Array Std.U8 8#usize) := do
+  let i ← lift (UScalar.cast .U64 n)
+  let bits ← i * 8#u64
+  let i1 ← bits >>> 56#i32
+  let i2 ← lift (UScalar.cast .U8 i1)
+  let i3 ← bits >>> 48#i32
+  let i4 ← lift (UScalar.cast .U8 i3)
+  let i5 ← bits >>> 40#i32
+  let i6 ← lift (UScalar.cast .U8 i5)
+  let i7 ← bits >>> 32#i32
+  let i8 ← lift (UScalar.cast .U8 i7)
+  let i9 ← bits >>> 24#i32
+  let i10 ← lift (UScalar.cast .U8 i9)
+  let i11 ← bits >>> 16#i32
+  let i12 ← lift (UScalar.cast .U8 i11)
+  let i13 ← bits >>> 8#i32
+  let i14 ← lift (UScalar.cast .U8 i13)
+  let i15 ← lift (UScalar.cast .U8 bits)
+  ok (Array.make 8#usize [ i2, i4, i6, i8, i10, i12, i14, i15 ])
 
 /-- [verissl::sha256::finish]:
     Source: 'src/sha256.rs', lines 137:0-146:1
@@ -1210,7 +1223,9 @@ def sha256.finish
   Result (Array Std.U32 8#usize)
   := do
   let (state, off) ← sha256.absorb iv msg
-  let (last, extra, two) ← md.tail msg off
+  let i := Slice.len msg
+  let a ← md.be_bit_len i
+  let (last, extra, two) ← md.tail msg off a
   let state1 ← sha256.compress state last
   if two
   then sha256.compress state1 extra
@@ -1426,6 +1441,273 @@ def hkdf.expand
   let all ← hkdf.expand_blocks prk info i1
   let s := alloc.vec.Vec.deref all
   bytes.append_prefix (alloc.vec.Vec.new Std.U8) s len
+
+/-- [verissl::md::le_bit_len]:
+    Source: 'src/md.rs', lines 46:0-58:1
+    Visibility: public -/
+def md.le_bit_len (n : Std.Usize) : Result (Array Std.U8 8#usize) := do
+  let i ← lift (UScalar.cast .U64 n)
+  let bits ← i * 8#u64
+  let i1 ← lift (UScalar.cast .U8 bits)
+  let i2 ← bits >>> 8#i32
+  let i3 ← lift (UScalar.cast .U8 i2)
+  let i4 ← bits >>> 16#i32
+  let i5 ← lift (UScalar.cast .U8 i4)
+  let i6 ← bits >>> 24#i32
+  let i7 ← lift (UScalar.cast .U8 i6)
+  let i8 ← bits >>> 32#i32
+  let i9 ← lift (UScalar.cast .U8 i8)
+  let i10 ← bits >>> 40#i32
+  let i11 ← lift (UScalar.cast .U8 i10)
+  let i12 ← bits >>> 48#i32
+  let i13 ← lift (UScalar.cast .U8 i12)
+  let i14 ← bits >>> 56#i32
+  let i15 ← lift (UScalar.cast .U8 i14)
+  ok (Array.make 8#usize [ i1, i3, i5, i7, i9, i11, i13, i15 ])
+
+/-- [verissl::md5::H0]
+    Source: 'src/md5.rs', lines 8:0-8:74
+    Visibility: public -/
+@[global_simps, irreducible]
+def md5.H0 : Array Std.U32 4#usize :=
+  Array.make 4#usize [
+    1732584193#u32, 4023233417#u32, 2562383102#u32, 271733878#u32
+    ]
+
+/-- [verissl::md5::T]
+    Source: 'src/md5.rs', lines 11:0-20:2
+    Visibility: public -/
+@[global_simps, irreducible]
+def md5.T : Array Std.U32 64#usize :=
+  Array.make 64#usize [
+    3614090360#u32, 3905402710#u32, 606105819#u32, 3250441966#u32,
+    4118548399#u32, 1200080426#u32, 2821735955#u32, 4249261313#u32,
+    1770035416#u32, 2336552879#u32, 4294925233#u32, 2304563134#u32,
+    1804603682#u32, 4254626195#u32, 2792965006#u32, 1236535329#u32,
+    4129170786#u32, 3225465664#u32, 643717713#u32, 3921069994#u32,
+    3593408605#u32, 38016083#u32, 3634488961#u32, 3889429448#u32,
+    568446438#u32, 3275163606#u32, 4107603335#u32, 1163531501#u32,
+    2850285829#u32, 4243563512#u32, 1735328473#u32, 2368359562#u32,
+    4294588738#u32, 2272392833#u32, 1839030562#u32, 4259657740#u32,
+    2763975236#u32, 1272893353#u32, 4139469664#u32, 3200236656#u32,
+    681279174#u32, 3936430074#u32, 3572445317#u32, 76029189#u32,
+    3654602809#u32, 3873151461#u32, 530742520#u32, 3299628645#u32,
+    4096336452#u32, 1126891415#u32, 2878612391#u32, 4237533241#u32,
+    1700485571#u32, 2399980690#u32, 4293915773#u32, 2240044497#u32,
+    1873313359#u32, 4264355552#u32, 2734768916#u32, 1309151649#u32,
+    4149444226#u32, 3174756917#u32, 718787259#u32, 3951481745#u32
+    ]
+
+/-- [verissl::md5::K]
+    Source: 'src/md5.rs', lines 23:0-28:2
+    Visibility: public -/
+@[global_simps, irreducible]
+def md5.K : Array Std.Usize 64#usize :=
+  Array.make 64#usize [
+    0#usize, 1#usize, 2#usize, 3#usize, 4#usize, 5#usize, 6#usize, 7#usize,
+    8#usize, 9#usize, 10#usize, 11#usize, 12#usize, 13#usize, 14#usize,
+    15#usize, 1#usize, 6#usize, 11#usize, 0#usize, 5#usize, 10#usize, 15#usize,
+    4#usize, 9#usize, 14#usize, 3#usize, 8#usize, 13#usize, 2#usize, 7#usize,
+    12#usize, 5#usize, 8#usize, 11#usize, 14#usize, 1#usize, 4#usize, 7#usize,
+    10#usize, 13#usize, 0#usize, 3#usize, 6#usize, 9#usize, 12#usize, 15#usize,
+    2#usize, 0#usize, 7#usize, 14#usize, 5#usize, 12#usize, 3#usize, 10#usize,
+    1#usize, 8#usize, 15#usize, 6#usize, 13#usize, 4#usize, 11#usize, 2#usize,
+    9#usize
+    ]
+
+/-- [verissl::md5::S]
+    Source: 'src/md5.rs', lines 31:0-36:2
+    Visibility: public -/
+@[global_simps, irreducible]
+def md5.S : Array Std.U32 64#usize :=
+  Array.make 64#usize [
+    7#u32, 12#u32, 17#u32, 22#u32, 7#u32, 12#u32, 17#u32, 22#u32, 7#u32,
+    12#u32, 17#u32, 22#u32, 7#u32, 12#u32, 17#u32, 22#u32, 5#u32, 9#u32,
+    14#u32, 20#u32, 5#u32, 9#u32, 14#u32, 20#u32, 5#u32, 9#u32, 14#u32, 20#u32,
+    5#u32, 9#u32, 14#u32, 20#u32, 4#u32, 11#u32, 16#u32, 23#u32, 4#u32, 11#u32,
+    16#u32, 23#u32, 4#u32, 11#u32, 16#u32, 23#u32, 4#u32, 11#u32, 16#u32,
+    23#u32, 6#u32, 10#u32, 15#u32, 21#u32, 6#u32, 10#u32, 15#u32, 21#u32,
+    6#u32, 10#u32, 15#u32, 21#u32, 6#u32, 10#u32, 15#u32, 21#u32
+    ]
+
+/-- [verissl::md5::aux]:
+    Source: 'src/md5.rs', lines 39:0-49:1
+    Visibility: public -/
+def md5.aux
+  (i : Std.Usize) (x : Std.U32) (y : Std.U32) (z : Std.U32) :
+  Result Std.U32
+  := do
+  if i < 16#usize
+  then
+    let i1 ← lift (x &&& y)
+    let i2 ← lift (~~~ x)
+    let i3 ← lift (i2 &&& z)
+    ok (i1 ||| i3)
+  else
+    if i < 32#usize
+    then
+      let i1 ← lift (x &&& z)
+      let i2 ← lift (~~~ z)
+      let i3 ← lift (y &&& i2)
+      ok (i1 ||| i3)
+    else
+      if i < 48#usize
+      then let i1 ← lift (x ^^^ y)
+           ok (i1 ^^^ z)
+      else let i1 ← lift (~~~ z)
+           let i2 ← lift (x ||| i1)
+           ok (y ^^^ i2)
+
+/-- [verissl::md5::step]:
+    Source: 'src/md5.rs', lines 53:0-56:1
+    Visibility: public -/
+def md5.step
+  (v : Array Std.U32 4#usize) (i : Std.Usize) (x : Std.U32) :
+  Result (Array Std.U32 4#usize)
+  := do
+  let i1 ← Array.index_usize v 0#usize
+  let i2 ← Array.index_usize v 1#usize
+  let i3 ← Array.index_usize v 2#usize
+  let i4 ← Array.index_usize v 3#usize
+  let i5 ← md5.aux i i2 i3 i4
+  let i6 ← lift (core.num.U32.wrapping_add i1 i5)
+  let i7 ← lift (core.num.U32.wrapping_add i6 x)
+  let i8 ← Array.index_usize md5.T i
+  let t ← lift (core.num.U32.wrapping_add i7 i8)
+  let i9 ← Array.index_usize md5.S i
+  let i10 ← lift (core.num.U32.rotate_left t i9)
+  let i11 ← lift (core.num.U32.wrapping_add i2 i10)
+  ok (Array.make 4#usize [ i4, i11, i2, i3 ])
+
+/-- [verissl::md5::compress]: loop 0:
+    Source: 'src/md5.rs', lines 62:4-65:5
+    Visibility: public -/
+@[rust_loop]
+def md5.compress_loop0
+  (block : Array Std.U8 64#usize) (v : Array Std.U32 4#usize) (i : Std.Usize) :
+  Result (Array Std.U32 4#usize)
+  := do
+  if i < 64#usize
+  then
+    let s ← lift (Array.to_slice block)
+    let i1 ← Array.index_usize md5.K i
+    let i2 ← chacha20.le_word s i1
+    let v1 ← md5.step v i i2
+    let i3 ← i + 1#usize
+    md5.compress_loop0 block v1 i3
+  else ok v
+partial_fixpoint
+
+/-- [verissl::md5::compress]: loop 1:
+    Source: 'src/md5.rs', lines 68:4-71:5
+    Visibility: public -/
+@[rust_loop]
+def md5.compress_loop1
+  (state : Array Std.U32 4#usize) (v : Array Std.U32 4#usize)
+  (out : Array Std.U32 4#usize) (j : Std.Usize) :
+  Result (Array Std.U32 4#usize)
+  := do
+  if j < 4#usize
+  then
+    let i ← Array.index_usize state j
+    let i1 ← Array.index_usize v j
+    let i2 ← lift (core.num.U32.wrapping_add i i1)
+    let a ← Array.update out j i2
+    let j1 ← j + 1#usize
+    md5.compress_loop1 state v a j1
+  else ok out
+partial_fixpoint
+
+/-- [verissl::md5::compress]:
+    Source: 'src/md5.rs', lines 59:0-73:1
+    Visibility: public -/
+def md5.compress
+  (state : Array Std.U32 4#usize) (block : Array Std.U8 64#usize) :
+  Result (Array Std.U32 4#usize)
+  := do
+  let v ← md5.compress_loop0 block state 0#usize
+  md5.compress_loop1 state v state 0#usize
+
+/-- [verissl::md5::absorb]: loop 0:
+    Source: 'src/md5.rs', lines 79:4-83:5
+    Visibility: public -/
+@[rust_loop]
+def md5.absorb_loop
+  (msg : Slice Std.U8) (state : Array Std.U32 4#usize) (off : Std.Usize) :
+  Result ((Array Std.U32 4#usize) × Std.Usize)
+  := do
+  let i := Slice.len msg
+  let i1 ← i - off
+  if i1 >= 64#usize
+  then
+    let block ← md.load_block msg off
+    let state1 ← md5.compress state block
+    let off1 ← off + 64#usize
+    md5.absorb_loop msg state1 off1
+  else ok (state, off)
+partial_fixpoint
+
+/-- [verissl::md5::absorb]:
+    Source: 'src/md5.rs', lines 76:0-85:1
+    Visibility: public -/
+@[reducible]
+def md5.absorb
+  (msg : Slice Std.U8) : Result ((Array Std.U32 4#usize) × Std.Usize) := do
+  md5.absorb_loop msg md5.H0 0#usize
+
+/-- [verissl::md5::digest_bytes]: loop 0:
+    Source: 'src/md5.rs', lines 91:4-98:5
+    Visibility: public -/
+@[rust_loop]
+def md5.digest_bytes_loop
+  (state : Array Std.U32 4#usize) (out : Array Std.U8 16#usize) (i : Std.Usize)
+  :
+  Result (Array Std.U8 16#usize)
+  := do
+  if i < 4#usize
+  then
+    let x ← Array.index_usize state i
+    let i1 ← 4#usize * i
+    let i2 ← lift (UScalar.cast .U8 x)
+    let out1 ← Array.update out i1 i2
+    let i3 ← x >>> 8#i32
+    let i4 ← i1 + 1#usize
+    let i5 ← lift (UScalar.cast .U8 i3)
+    let out2 ← Array.update out1 i4 i5
+    let i6 ← x >>> 16#i32
+    let i7 ← i1 + 2#usize
+    let i8 ← lift (UScalar.cast .U8 i6)
+    let out3 ← Array.update out2 i7 i8
+    let i9 ← x >>> 24#i32
+    let i10 ← i1 + 3#usize
+    let i11 ← lift (UScalar.cast .U8 i9)
+    let a ← Array.update out3 i10 i11
+    let i12 ← i + 1#usize
+    md5.digest_bytes_loop state a i12
+  else ok out
+partial_fixpoint
+
+/-- [verissl::md5::digest_bytes]:
+    Source: 'src/md5.rs', lines 88:0-100:1
+    Visibility: public -/
+def md5.digest_bytes
+  (state : Array Std.U32 4#usize) : Result (Array Std.U8 16#usize) := do
+  let out := Array.repeat 16#usize 0#u8
+  md5.digest_bytes_loop state out 0#usize
+
+/-- [verissl::md5::md5]:
+    Source: 'src/md5.rs', lines 103:0-112:1
+    Visibility: public -/
+def md5.md5 (msg : Slice Std.U8) : Result (Array Std.U8 16#usize) := do
+  let (state, off) ← md5.absorb msg
+  let i := Slice.len msg
+  let a ← md.le_bit_len i
+  let (last, extra, two) ← md.tail msg off a
+  let state1 ← md5.compress state last
+  if two
+  then let a1 ← md5.compress state1 extra
+       md5.digest_bytes a1
+  else md5.digest_bytes state1
 
 /-- [verissl::sha1::H0]
     Source: 'src/sha1.rs', lines 8:0-8:86
@@ -1671,11 +1953,13 @@ def sha1.digest_bytes
     Visibility: public -/
 def sha1.sha1 (msg : Slice Std.U8) : Result (Array Std.U8 20#usize) := do
   let (state, off) ← sha1.absorb msg
-  let (last, extra, two) ← md.tail msg off
+  let i := Slice.len msg
+  let a ← md.be_bit_len i
+  let (last, extra, two) ← md.tail msg off a
   let state1 ← sha1.compress state last
   if two
-  then let a ← sha1.compress state1 extra
-       sha1.digest_bytes a
+  then let a1 ← sha1.compress state1 extra
+       sha1.digest_bytes a1
   else sha1.digest_bytes state1
 
 /-- [verissl::sha256::H0_224]

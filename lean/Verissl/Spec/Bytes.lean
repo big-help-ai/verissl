@@ -28,6 +28,10 @@ def wordToLE (x : Word) : List Byte :=
 def u64ToBE (x : BitVec 64) : List Byte :=
   (List.range 8).map fun i => x.extractLsb' (8 * (7 - i)) 8
 
+/-- The eight bytes of a 64-bit integer, least significant first. -/
+def u64ToLE (x : BitVec 64) : List Byte :=
+  (List.range 8).map fun i => x.extractLsb' (8 * i) 8
+
 /-- The `i`-th big-endian word of a byte string (bytes `4i … 4i+3`). -/
 def wordBEAt (m : List Byte) (i : Nat) : Word :=
   wordBE m[4 * i]! m[4 * i + 1]! m[4 * i + 2]! m[4 * i + 3]!

@@ -1,7 +1,7 @@
 //! SHA-1 (FIPS 180-4, section 6.1). SHA-1 is broken for collision resistance and is here because
 //! OpenSSL still offers it for legacy uses such as checking old signatures and HMAC-SHA1.
 
-use crate::md::{load_block, tail};
+use crate::md::{be_bit_len, load_block, tail};
 use crate::sha256::{be_word, ch, maj};
 
 /// The initial hash value H⁽⁰⁾ (FIPS 180-4, section 5.3.1).
@@ -111,7 +111,7 @@ pub fn digest_bytes(state: [u32; 5]) -> [u8; 20] {
 /// SHA-1 of a message whose length in bits fits in 64 bits (FIPS 180-4, sections 5.1.1 and 6.1).
 pub fn sha1(msg: &[u8]) -> [u8; 20] {
     let (state, off) = absorb(msg);
-    let (last, extra, two) = tail(msg, off);
+    let (last, extra, two) = tail(msg, off, be_bit_len(msg.len()));
     let state = compress(state, &last);
     if two {
         digest_bytes(compress(state, &extra))

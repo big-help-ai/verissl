@@ -1,6 +1,6 @@
 //! SHA-256 and SHA-224 (FIPS 180-4, sections 6.2 and 6.3).
 
-use crate::md::{load_block, tail};
+use crate::md::{be_bit_len, load_block, tail};
 
 /// The round constants K₀ … K₆₃ (FIPS 180-4, section 4.2.2).
 pub const K: [u32; 64] = [
@@ -136,7 +136,7 @@ pub fn digest_bytes(state: [u32; 8]) -> [u8; 32] {
 /// (FIPS 180-4, sections 5.1.1 and 6.2): every block of the padded message compressed in turn.
 pub fn finish(iv: [u32; 8], msg: &[u8]) -> [u32; 8] {
     let (state, off) = absorb(iv, msg);
-    let (last, extra, two) = tail(msg, off);
+    let (last, extra, two) = tail(msg, off, be_bit_len(msg.len()));
     let state = compress(state, &last);
     if two {
         compress(state, &extra)

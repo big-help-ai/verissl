@@ -2,11 +2,13 @@ import Verissl.Proofs.Sha256Core
 open Aeneas Aeneas.Std Result
 
 /-!
-# Padding shared by SHA-1 and SHA-256
+# Padding shared by MD5, SHA-1 and SHA-256
 
-FIPS 180-4 §5.1.1 pads every message the same way for SHA-1, SHA-224 and SHA-256. The Rust module
-`md` loads the full blocks and builds the last one or two; `tail.spec` says those blocks, after the
-message's full blocks, are exactly the blocks of `Spec.Sha256.pad`.
+RFC 1321 §3.1-3.2 and FIPS 180-4 §5.1.1 pad a message the same way, apart from the byte order of
+the 64-bit length at the end: the message, `0x80`, zeros, then the 8 length bytes `L`. The Rust
+module `md` loads the full blocks and builds the last one or two; `tail.spec` says those blocks,
+after the message's full blocks, are exactly the blocks of `padded M L`, which is
+`Spec.Sha256.pad M` when `L` is the big-endian length and `Spec.Md5.pad M` when it is little-endian.
 -/
 
 namespace verissl.md
@@ -124,12 +126,15 @@ theorem blocks_128 (T : List Spec.Byte) (h : T.length = 128) :
 
 @[simp] theorem u64ToBE_length (x : BitVec 64) : (u64ToBE x).length = 8 := by simp [u64ToBE]
 
+/-- The message, `0x80`, zeros up to 56 mod 64 bytes, then the 8 length bytes `L`. -/
+def padded (M L : List Spec.Byte) : List Spec.Byte :=
+  M ++ [0x80] ++ List.replicate ((119 - M.length % 64) % 64) 0 ++ L
+
 /-- The padded message splits into the message's full blocks and a tail of one or two blocks. -/
-theorem pad_split (M : List Spec.Byte) :
-    pad M = M.take (64 * (M.length / 64)) ++
-      (M.drop (64 * (M.length / 64)) ++ [0x80] ++ List.replicate ((119 - M.length % 64) % 64) 0 ++
-        u64ToBE (BitVec.ofNat 64 (8 * M.length))) := by
-  simp only [pad, List.append_assoc]
+theorem pad_split (M L : List Spec.Byte) :
+    padded M L = M.take (64 * (M.length / 64)) ++
+      (M.drop (64 * (M.length / 64)) ++ [0x80] ++ List.replicate ((119 - M.length % 64) % 64) 0 ++ L) := by
+  simp only [padded, List.append_assoc]
   rw [← List.append_assoc (List.take _ M), List.take_append_drop]
 
 /-- The block that holds the rest of the message, the `0x80` byte and zeros. -/
@@ -212,29 +217,71 @@ theorem bytes_zeros : bytes (Array.repeat 64#usize (0#u8)) = List.replicate 64 0
 theorem cast_u8_bv (y : U64) : (UScalar.cast UScalarTy.U8 y).bv = y.bv.setWidth 8 := by
   simp [UScalar.cast_bv_eq]
 
-@[step] theorem with_len.spec (b : Array U8 64#usize) (x : U64) :
-    with_len b x ⦃ r => bytes r = (bytes b).take 56 ++ u64ToBE x.bv ⦄ := by
+theorem bytes8 (a : Array U8 8#usize) :
+    bytes a = [(a.val[0]!).bv, (a.val[1]!).bv, (a.val[2]!).bv, (a.val[3]!).bv, (a.val[4]!).bv,
+      (a.val[5]!).bv, (a.val[6]!).bv, (a.val[7]!).bv] := by
+  apply list_ext_getElem! (n := 8) (by simp [bytes]) (by simp)
+  intro k hk
+  rw [bytes_getElem! _ _ (by simpa using hk)]
+  rcases (show k = 0 ∨ k = 1 ∨ k = 2 ∨ k = 3 ∨ k = 4 ∨ k = 5 ∨ k = 6 ∨ k = 7 by omega)
+    with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> simp
+
+@[step] theorem with_len.spec (b : Array U8 64#usize) (len : Array U8 8#usize) :
+    with_len b len ⦃ r => bytes r = (bytes b).take 56 ++ bytes len ⦄ := by
   unfold with_len
   step*
-  simp only [r_post, block7_post, block6_post, block5_post, block4_post, block3_post, block2_post, block1_post,
-    len_bytes, i1_post, i3_post, i5_post, i7_post, i9_post, i11_post, i13_post, i14_post, cast_u8_bv,
-    i_post1, i2_post1, i4_post1, i6_post1, i8_post1, i10_post1, i12_post1, bit_len_bytes]
+  rw [bytes8 len]
+  simp only [r_post, block7_post, block6_post, block5_post, block4_post, block3_post, block2_post,
+    block1_post, len_bytes, i_post, i1_post, i2_post, i3_post, i4_post, i5_post, i6_post, i7_post]
+  simp_lists
+
+theorem bits_bv (n : Usize) (bits i : U64) (hi : i = UScalar.cast UScalarTy.U64 n)
+    (hbits : bits.val = i.val * 8) (h : 8 * n.val < 2 ^ 64) : bits.bv = BitVec.ofNat 64 (8 * n.val) := by
+  apply BitVec.eq_of_toNat_eq
+  rw [U64.bv_toNat, hbits, hi, UScalar.cast_val_eq]
+  simp only [BitVec.toNat_ofNat]
+  rw [Nat.mod_eq_of_lt (show n.val < 2 ^ UScalarTy.U64.numBits by simp; omega),
+    Nat.mod_eq_of_lt (by omega)]
+  ring
+
+theorem le_len_bytes (x : BitVec 64) :
+    [x.setWidth 8, (x >>> 8).setWidth 8, (x >>> 16).setWidth 8, (x >>> 24).setWidth 8,
+     (x >>> 32).setWidth 8, (x >>> 40).setWidth 8, (x >>> 48).setWidth 8, (x >>> 56).setWidth 8] =
+      u64ToLE x := by
+  simp only [u64ToLE, List.range_succ, List.range_zero, List.nil_append,
+    List.map_cons, List.map_nil, List.cons_append, List.cons.injEq]
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, trivial⟩ <;> (ext i hi; simp)
+
+@[step] theorem be_bit_len.spec (n : Usize) (h : 8 * n.val < 2 ^ 64) :
+    be_bit_len n ⦃ r => bytes r = u64ToBE (BitVec.ofNat 64 (8 * n.val)) ⦄ := by
+  unfold be_bit_len
+  step*
+  rw [← bits_bv n bits i i_post bits_post h, ← bit_len_bytes]
+  simp only [bytes, Array.make_val, List.map_cons, List.map_nil, i2_post, i4_post, i6_post, i8_post,
+    i10_post, i12_post, i14_post, i15_post, cast_u8_bv, i1_post1, i3_post1, i5_post1, i7_post1, i9_post1,
+    i11_post1, i13_post1]
+
+@[step] theorem le_bit_len.spec (n : Usize) (h : 8 * n.val < 2 ^ 64) :
+    le_bit_len n ⦃ r => bytes r = u64ToLE (BitVec.ofNat 64 (8 * n.val)) ⦄ := by
+  unfold le_bit_len
+  step*
+  rw [← bits_bv n bits i i_post bits_post h, ← le_len_bytes]
+  simp only [bytes, Array.make_val, List.map_cons, List.map_nil, cast_u8_bv, *]
 
 /-- The padded message's blocks: the message's full blocks, then the padded tail. -/
-theorem pad_blocks (M : List Spec.Byte) :
-    blocks 64 (pad M) =
+theorem pad_blocks (M L : List Spec.Byte) :
+    blocks 64 (padded M L) =
       blocks 64 (M.take (64 * (M.length / 64))) ++
         blocks 64 (M.drop (64 * (M.length / 64)) ++ [0x80] ++
-          List.replicate ((119 - (M.drop (64 * (M.length / 64))).length) % 64) 0 ++
-          u64ToBE (BitVec.ofNat 64 (8 * M.length))) := by
+          List.replicate ((119 - (M.drop (64 * (M.length / 64))).length) % 64) 0 ++ L) := by
   rw [pad_split, blocks_append _ _ (by simp; omega)]
   congr 3
   simp; omega
 
-@[step] theorem tail.spec (msg : Slice U8) (off : Usize) (hoff : off.val = 64 * (msg.length / 64))
-    (hlen : 8 * msg.length < 2 ^ 64) :
-    tail msg off ⦃ last extra two =>
-      blocks 64 (pad (msgBytes msg)) =
+@[step] theorem tail.spec (msg : Slice U8) (off : Usize) (len : Array U8 8#usize)
+    (hoff : off.val = 64 * (msg.length / 64)) :
+    tail msg off len ⦃ last extra two =>
+      blocks 64 (padded (msgBytes msg) (bytes len)) =
         blocks 64 ((msgBytes msg).take off.val) ++ (if two then [bytes last, bytes extra] else [bytes last]) ⦄ := by
   unfold tail
   let* ⟨ rem, rem_post, rem_post1 ⟩ ← Usize.sub_spec
@@ -243,25 +290,16 @@ theorem pad_blocks (M : List Spec.Byte) :
   step with Array.index_mut_usize_spec as ⟨ x, back, hx, hback ⟩
   step*
   all_goals
-    have hn : msg.len.val = msg.length := by simp [Slice.length]
-    have hbl : bit_len.bv = BitVec.ofNat 64 (8 * msg.length) := by
-      apply BitVec.eq_of_toNat_eq
-      rw [U64.bv_toNat, bit_len_post, i2_post, UScalar.cast_val_eq, hn]
-      simp only [BitVec.toNat_ofNat]
-      rw [Nat.mod_eq_of_lt (show msg.length < 2 ^ UScalarTy.U64.numBits by
-        have := hlen; simp only [Slice.length] at this ⊢; simp; omega),
-        Nat.mod_eq_of_lt (by omega)]
-      ring
     have hR : ((msgBytes msg).drop off.val).length = rem.val := by simp; scalar_tac
     have hb1' : ∀ k < 64, (block1.val[k]!).bv =
         if k < rem.val then ((msgBytes msg).drop off.val)[k]! else 0 := by
       intro k hk; rw [hb1 k hk]; split <;> simp [List.getElem!_eq_getElem?_getD, List.getElem?_drop]
     rw [pad_blocks, msgBytes_length, ← hoff]
-  · rw [tail_long _ _ (by scalar_tac) (by scalar_tac) (by simp), ite_true, a1_post, hbl, hback,
+  · rw [tail_long _ _ (by scalar_tac) (by scalar_tac) (by simp [bytes]), ite_true, a1_post, hback,
       base_bytes block1 rem _ (by scalar_tac) hR hb1', bytes_zeros]
-  · rw [tail_short _ _ (by scalar_tac) (by simp)]
+  · rw [tail_short _ _ (by scalar_tac) (by simp [bytes])]
     simp only [Bool.false_eq_true, ↓reduceIte]
-    rw [a_post, hbl, hback,
+    rw [a_post, hback,
       base_bytes block1 rem _ (by scalar_tac) hR hb1']
 
 end verissl.md

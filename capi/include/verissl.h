@@ -1,4 +1,4 @@
-/* C API for verissl: SHA-256, SHA-224, SHA-1 (legacy), SipHash, HMAC-SHA256, HKDF-SHA256, ChaCha20, Poly1305, ChaCha20-Poly1305
+/* C API for verissl: SHA-256, SHA-224, SHA-1 and MD5 (legacy), SipHash, HMAC-SHA256, HKDF-SHA256, ChaCha20, Poly1305, ChaCha20-Poly1305
  * and X25519, each proven correct in Lean (see the repository README). The C glue in capi/ is
  * not proven. Inputs of length 0 may be NULL. */
 #ifndef VERISSL_H
@@ -14,6 +14,7 @@ extern "C" {
 void verissl_sha256(const uint8_t *msg, size_t msg_len, uint8_t out[32]);
 void verissl_sha224(const uint8_t *msg, size_t msg_len, uint8_t out[28]);
 void verissl_sha1(const uint8_t *msg, size_t msg_len, uint8_t out[20]);
+void verissl_md5(const uint8_t *msg, size_t msg_len, uint8_t out[16]);
 void verissl_hmac_sha256(const uint8_t *key, size_t key_len, const uint8_t *msg, size_t msg_len,
                          uint8_t out[32]);
 void verissl_hkdf_sha256_extract(const uint8_t *salt, size_t salt_len, const uint8_t *ikm,
@@ -40,7 +41,7 @@ void verissl_siphash128(const uint8_t key[16], const uint8_t *msg, size_t msg_le
 void verissl_x25519(uint8_t out[32], const uint8_t scalar[32], const uint8_t u[32]);
 
 /* BoringSSL-compatible names (built with the default "compat" feature). The OpenSSL-compatible
- * SHA256, SHA224, SHA1, HMAC and EVP_sha256 are declared by OpenSSL's own <openssl/sha.h>, <openssl/hmac.h>
+ * SHA256, SHA224, SHA1, MD5, HMAC and EVP_sha256 are declared by OpenSSL's own <openssl/sha.h>, <openssl/hmac.h>
  * and <openssl/evp.h>. Only EVP_sha256() is accepted as a digest. */
 #ifndef VERISSL_NO_COMPAT
 typedef struct evp_md_st EVP_MD;
