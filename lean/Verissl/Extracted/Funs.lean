@@ -2238,6 +2238,264 @@ def siphash.siphash128
   let out := Array.repeat 16#usize 0#u8
   siphash.siphash128_loop lo hi out 0#usize
 
+/-- [verissl::sm3::IV]
+    Source: 'src/sm3.rs', lines 8:0-10:2
+    Visibility: public -/
+@[global_simps, irreducible]
+def sm3.IV : Array Std.U32 8#usize :=
+  Array.make 8#usize [
+    1937774191#u32, 1226093241#u32, 388252375#u32, 3666478592#u32,
+    2842636476#u32, 372324522#u32, 3817729613#u32, 2969243214#u32
+    ]
+
+/-- [verissl::sm3::t]:
+    Source: 'src/sm3.rs', lines 13:0-19:1
+    Visibility: public -/
+def sm3.t (j : Std.Usize) : Result Std.U32 := do
+  if j < 16#usize
+  then ok 2043430169#u32
+  else ok 2055708042#u32
+
+/-- [verissl::sm3::ff]:
+    Source: 'src/sm3.rs', lines 22:0-28:1
+    Visibility: public -/
+def sm3.ff
+  (j : Std.Usize) (x : Std.U32) (y : Std.U32) (z : Std.U32) :
+  Result Std.U32
+  := do
+  if j < 16#usize
+  then let i ← lift (x ^^^ y)
+       ok (i ^^^ z)
+  else
+    let i ← lift (x &&& y)
+    let i1 ← lift (x &&& z)
+    let i2 ← lift (i ||| i1)
+    let i3 ← lift (y &&& z)
+    ok (i2 ||| i3)
+
+/-- [verissl::sm3::gg]:
+    Source: 'src/sm3.rs', lines 31:0-37:1
+    Visibility: public -/
+def sm3.gg
+  (j : Std.Usize) (x : Std.U32) (y : Std.U32) (z : Std.U32) :
+  Result Std.U32
+  := do
+  if j < 16#usize
+  then let i ← lift (x ^^^ y)
+       ok (i ^^^ z)
+  else
+    let i ← lift (x &&& y)
+    let i1 ← lift (~~~ x)
+    let i2 ← lift (i1 &&& z)
+    ok (i ||| i2)
+
+/-- [verissl::sm3::p0]:
+    Source: 'src/sm3.rs', lines 40:0-42:1
+    Visibility: public -/
+def sm3.p0 (x : Std.U32) : Result Std.U32 := do
+  let i ← lift (core.num.U32.rotate_left x 9#u32)
+  let i1 ← lift (x ^^^ i)
+  let i2 ← lift (core.num.U32.rotate_left x 17#u32)
+  ok (i1 ^^^ i2)
+
+/-- [verissl::sm3::p1]:
+    Source: 'src/sm3.rs', lines 45:0-47:1
+    Visibility: public -/
+def sm3.p1 (x : Std.U32) : Result Std.U32 := do
+  let i ← lift (core.num.U32.rotate_left x 15#u32)
+  let i1 ← lift (x ^^^ i)
+  let i2 ← lift (core.num.U32.rotate_left x 23#u32)
+  ok (i1 ^^^ i2)
+
+/-- [verissl::sm3::expand]: loop 0:
+    Source: 'src/sm3.rs', lines 53:4-56:5
+    Visibility: public -/
+@[rust_loop]
+def sm3.expand_loop0
+  (block : Array Std.U8 64#usize) (w : Array Std.U32 68#usize) (i : Std.Usize)
+  :
+  Result ((Array Std.U32 68#usize) × Std.Usize)
+  := do
+  if i < 16#usize
+  then
+    let i1 ← sha256.be_word block i
+    let a ← Array.update w i i1
+    let i2 ← i + 1#usize
+    sm3.expand_loop0 block a i2
+  else ok (w, i)
+partial_fixpoint
+
+/-- [verissl::sm3::expand]: loop 1:
+    Source: 'src/sm3.rs', lines 57:4-60:5
+    Visibility: public -/
+@[rust_loop]
+def sm3.expand_loop1
+  (w : Array Std.U32 68#usize) (i : Std.Usize) :
+  Result (Array Std.U32 68#usize)
+  := do
+  if i < 68#usize
+  then
+    let i1 ← i - 16#usize
+    let i2 ← Array.index_usize w i1
+    let i3 ← i - 9#usize
+    let i4 ← Array.index_usize w i3
+    let i5 ← lift (i2 ^^^ i4)
+    let i6 ← i - 3#usize
+    let i7 ← Array.index_usize w i6
+    let i8 ← lift (core.num.U32.rotate_left i7 15#u32)
+    let i9 ← lift (i5 ^^^ i8)
+    let i10 ← sm3.p1 i9
+    let i11 ← i - 13#usize
+    let i12 ← Array.index_usize w i11
+    let i13 ← lift (core.num.U32.rotate_left i12 7#u32)
+    let i14 ← lift (i10 ^^^ i13)
+    let i15 ← i - 6#usize
+    let i16 ← Array.index_usize w i15
+    let i17 ← lift (i14 ^^^ i16)
+    let a ← Array.update w i i17
+    let i18 ← i + 1#usize
+    sm3.expand_loop1 a i18
+  else ok w
+partial_fixpoint
+
+/-- [verissl::sm3::expand]:
+    Source: 'src/sm3.rs', lines 50:0-62:1
+    Visibility: public -/
+def sm3.expand
+  (block : Array Std.U8 64#usize) : Result (Array Std.U32 68#usize) := do
+  let w := Array.repeat 68#usize 0#u32
+  let (w1, i) ← sm3.expand_loop0 block w 0#usize
+  sm3.expand_loop1 w1 i
+
+/-- [verissl::sm3::round]:
+    Source: 'src/sm3.rs', lines 65:0-71:1
+    Visibility: public -/
+def sm3.round
+  (v : Array Std.U32 8#usize) (j : Std.Usize) (w : Std.U32) (w1 : Std.U32) :
+  Result (Array Std.U32 8#usize)
+  := do
+  let i ← Array.index_usize v 0#usize
+  let a12 ← lift (core.num.U32.rotate_left i 12#u32)
+  let i1 ← Array.index_usize v 4#usize
+  let i2 ← lift (core.num.U32.wrapping_add a12 i1)
+  let i3 ← sm3.t j
+  let i4 ← j % 32#usize
+  let i5 ← lift (UScalar.cast .U32 i4)
+  let i6 ← lift (core.num.U32.rotate_left i3 i5)
+  let i7 ← lift (core.num.U32.wrapping_add i2 i6)
+  let ss1 ← lift (core.num.U32.rotate_left i7 7#u32)
+  let i8 ← Array.index_usize v 1#usize
+  let i9 ← Array.index_usize v 2#usize
+  let i10 ← sm3.ff j i i8 i9
+  let i11 ← Array.index_usize v 3#usize
+  let i12 ← lift (core.num.U32.wrapping_add i10 i11)
+  let i13 ← lift (ss1 ^^^ a12)
+  let i14 ← lift (core.num.U32.wrapping_add i12 i13)
+  let tt1 ← lift (core.num.U32.wrapping_add i14 w1)
+  let i15 ← Array.index_usize v 5#usize
+  let i16 ← Array.index_usize v 6#usize
+  let i17 ← sm3.gg j i1 i15 i16
+  let i18 ← Array.index_usize v 7#usize
+  let i19 ← lift (core.num.U32.wrapping_add i17 i18)
+  let i20 ← lift (core.num.U32.wrapping_add i19 ss1)
+  let tt2 ← lift (core.num.U32.wrapping_add i20 w)
+  let i21 ← lift (core.num.U32.rotate_left i8 9#u32)
+  let i22 ← sm3.p0 tt2
+  let i23 ← lift (core.num.U32.rotate_left i15 19#u32)
+  ok (Array.make 8#usize [ tt1, i, i21, i9, i22, i1, i23, i16 ])
+
+/-- [verissl::sm3::compress]: loop 0:
+    Source: 'src/sm3.rs', lines 78:4-81:5
+    Visibility: public -/
+@[rust_loop]
+def sm3.compress_loop0
+  (w : Array Std.U32 68#usize) (v : Array Std.U32 8#usize) (j : Std.Usize) :
+  Result (Array Std.U32 8#usize)
+  := do
+  if j < 64#usize
+  then
+    let i ← Array.index_usize w j
+    let i1 ← j + 4#usize
+    let i2 ← Array.index_usize w i1
+    let i3 ← lift (i ^^^ i2)
+    let v1 ← sm3.round v j i i3
+    let j1 ← j + 1#usize
+    sm3.compress_loop0 w v1 j1
+  else ok v
+partial_fixpoint
+
+/-- [verissl::sm3::compress]: loop 1:
+    Source: 'src/sm3.rs', lines 84:4-87:5
+    Visibility: public -/
+@[rust_loop]
+def sm3.compress_loop1
+  (state : Array Std.U32 8#usize) (v : Array Std.U32 8#usize)
+  (out : Array Std.U32 8#usize) (k : Std.Usize) :
+  Result (Array Std.U32 8#usize)
+  := do
+  if k < 8#usize
+  then
+    let i ← Array.index_usize state k
+    let i1 ← Array.index_usize v k
+    let i2 ← lift (i ^^^ i1)
+    let a ← Array.update out k i2
+    let k1 ← k + 1#usize
+    sm3.compress_loop1 state v a k1
+  else ok out
+partial_fixpoint
+
+/-- [verissl::sm3::compress]:
+    Source: 'src/sm3.rs', lines 74:0-89:1
+    Visibility: public -/
+def sm3.compress
+  (state : Array Std.U32 8#usize) (block : Array Std.U8 64#usize) :
+  Result (Array Std.U32 8#usize)
+  := do
+  let w ← sm3.expand block
+  let v ← sm3.compress_loop0 w state 0#usize
+  sm3.compress_loop1 state v state 0#usize
+
+/-- [verissl::sm3::absorb]: loop 0:
+    Source: 'src/sm3.rs', lines 95:4-99:5
+    Visibility: public -/
+@[rust_loop]
+def sm3.absorb_loop
+  (msg : Slice Std.U8) (state : Array Std.U32 8#usize) (off : Std.Usize) :
+  Result ((Array Std.U32 8#usize) × Std.Usize)
+  := do
+  let i := Slice.len msg
+  let i1 ← i - off
+  if i1 >= 64#usize
+  then
+    let block ← md.load_block msg off
+    let state1 ← sm3.compress state block
+    let off1 ← off + 64#usize
+    sm3.absorb_loop msg state1 off1
+  else ok (state, off)
+partial_fixpoint
+
+/-- [verissl::sm3::absorb]:
+    Source: 'src/sm3.rs', lines 92:0-101:1
+    Visibility: public -/
+@[reducible]
+def sm3.absorb
+  (msg : Slice Std.U8) : Result ((Array Std.U32 8#usize) × Std.Usize) := do
+  sm3.absorb_loop msg sm3.IV 0#usize
+
+/-- [verissl::sm3::sm3]:
+    Source: 'src/sm3.rs', lines 104:0-113:1
+    Visibility: public -/
+def sm3.sm3 (msg : Slice Std.U8) : Result (Array Std.U8 32#usize) := do
+  let (state, off) ← sm3.absorb msg
+  let i := Slice.len msg
+  let a ← md.be_bit_len i
+  let (last, extra, two) ← md.tail msg off a
+  let state1 ← sm3.compress state last
+  if two
+  then let a1 ← sm3.compress state1 extra
+       sha256.digest_bytes a1
+  else sha256.digest_bytes state1
+
 /-- [verissl::x25519::M51]
     Source: 'src/x25519.rs', lines 9:0-9:33 -/
 @[global_simps, irreducible] def x25519.M51 : Std.U64 := 2251799813685247#u64

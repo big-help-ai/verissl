@@ -30,6 +30,10 @@ int main(void) {
   memset(b, 0, 32);
   if (X25519(out, a, b)) { printf("FAIL X25519 accepted a zero result\n"); fails++; }
 
+  /* SM3: the standard's first example */
+  verissl_sm3((const uint8_t *)"abc", 3, out);
+  expect("verissl_sm3", out, "66c7f0f462eeedd9d1f2d46bdc10e4e24167c4875cf2f7a2297da02b8f4ba8e0");
+
   /* SipHash reference vectors: key 00..0f, message 00..0e (the paper's example) and empty */
   uint8_t sk[16], sm[15];
   for (int i = 0; i < 16; i++) sk[i] = (uint8_t)i;

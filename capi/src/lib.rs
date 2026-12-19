@@ -8,7 +8,7 @@
 
 use std::{ptr, slice};
 
-use verissl::{aead, chacha20, hkdf, hmac, md5, poly1305, sha1, sha256, siphash, x25519};
+use verissl::{aead, chacha20, hkdf, hmac, md5, poly1305, sha1, sha256, siphash, sm3, x25519};
 
 #[cfg(feature = "compat")]
 mod compat;
@@ -56,6 +56,12 @@ pub unsafe extern "C" fn verissl_sha1(msg: *const u8, msg_len: usize, out: *mut 
 #[no_mangle]
 pub unsafe extern "C" fn verissl_md5(msg: *const u8, msg_len: usize, out: *mut u8) {
     output(out, &md5::md5(input(msg, msg_len)));
+}
+
+/// SM3 (GB/T 32905-2016): writes 32 bytes to `out`.
+#[no_mangle]
+pub unsafe extern "C" fn verissl_sm3(msg: *const u8, msg_len: usize, out: *mut u8) {
+    output(out, &sm3::sm3(input(msg, msg_len)));
 }
 
 /// HMAC-SHA256 (FIPS 198-1): writes 32 bytes to `out`.
