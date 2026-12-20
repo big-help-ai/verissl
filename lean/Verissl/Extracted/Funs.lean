@@ -824,6 +824,498 @@ def aead.open
        ok (some v1)
   else ok none
 
+/-- [verissl::blake2s::SIGMA]
+    Source: 'src/blake2s.rs', lines 14:0-25:2
+    Visibility: public -/
+@[global_simps, irreducible]
+def blake2s.SIGMA : Array Std.Usize 160#usize :=
+  Array.make 160#usize [
+    0#usize, 1#usize, 2#usize, 3#usize, 4#usize, 5#usize, 6#usize, 7#usize,
+    8#usize, 9#usize, 10#usize, 11#usize, 12#usize, 13#usize, 14#usize,
+    15#usize, 14#usize, 10#usize, 4#usize, 8#usize, 9#usize, 15#usize,
+    13#usize, 6#usize, 1#usize, 12#usize, 0#usize, 2#usize, 11#usize, 7#usize,
+    5#usize, 3#usize, 11#usize, 8#usize, 12#usize, 0#usize, 5#usize, 2#usize,
+    15#usize, 13#usize, 10#usize, 14#usize, 3#usize, 6#usize, 7#usize, 1#usize,
+    9#usize, 4#usize, 7#usize, 9#usize, 3#usize, 1#usize, 13#usize, 12#usize,
+    11#usize, 14#usize, 2#usize, 6#usize, 5#usize, 10#usize, 4#usize, 0#usize,
+    15#usize, 8#usize, 9#usize, 0#usize, 5#usize, 7#usize, 2#usize, 4#usize,
+    10#usize, 15#usize, 14#usize, 1#usize, 11#usize, 12#usize, 6#usize,
+    8#usize, 3#usize, 13#usize, 2#usize, 12#usize, 6#usize, 10#usize, 0#usize,
+    11#usize, 8#usize, 3#usize, 4#usize, 13#usize, 7#usize, 5#usize, 15#usize,
+    14#usize, 1#usize, 9#usize, 12#usize, 5#usize, 1#usize, 15#usize, 14#usize,
+    13#usize, 4#usize, 10#usize, 0#usize, 7#usize, 6#usize, 3#usize, 9#usize,
+    2#usize, 8#usize, 11#usize, 13#usize, 11#usize, 7#usize, 14#usize,
+    12#usize, 1#usize, 3#usize, 9#usize, 5#usize, 0#usize, 15#usize, 4#usize,
+    8#usize, 6#usize, 2#usize, 10#usize, 6#usize, 15#usize, 14#usize, 9#usize,
+    11#usize, 3#usize, 0#usize, 8#usize, 12#usize, 2#usize, 13#usize, 7#usize,
+    1#usize, 4#usize, 10#usize, 5#usize, 10#usize, 2#usize, 8#usize, 4#usize,
+    7#usize, 6#usize, 1#usize, 5#usize, 15#usize, 11#usize, 9#usize, 14#usize,
+    3#usize, 12#usize, 13#usize, 0#usize
+    ]
+
+/-- [verissl::blake2s::mix]:
+    Source: 'src/blake2s.rs', lines 28:0-38:1
+    Visibility: public -/
+def blake2s.mix
+  (a : Std.U32) (b : Std.U32) (c : Std.U32) (d : Std.U32) (x : Std.U32)
+  (y : Std.U32) :
+  Result (Std.U32 × Std.U32 × Std.U32 × Std.U32)
+  := do
+  let i ← lift (core.num.U32.wrapping_add a b)
+  let a1 ← lift (core.num.U32.wrapping_add i x)
+  let i1 ← lift (d ^^^ a1)
+  let d1 ← lift (core.num.U32.rotate_right i1 16#u32)
+  let c1 ← lift (core.num.U32.wrapping_add c d1)
+  let i2 ← lift (b ^^^ c1)
+  let b1 ← lift (core.num.U32.rotate_right i2 12#u32)
+  let i3 ← lift (core.num.U32.wrapping_add a1 b1)
+  let a2 ← lift (core.num.U32.wrapping_add i3 y)
+  let i4 ← lift (d1 ^^^ a2)
+  let d2 ← lift (core.num.U32.rotate_right i4 8#u32)
+  let c2 ← lift (core.num.U32.wrapping_add c1 d2)
+  let i5 ← lift (b1 ^^^ c2)
+  let b2 ← lift (core.num.U32.rotate_right i5 7#u32)
+  ok (a2, b2, c2, d2)
+
+/-- [verissl::blake2s::g]:
+    Source: 'src/blake2s.rs', lines 41:0-48:1
+    Visibility: public -/
+def blake2s.g
+  (v : Array Std.U32 16#usize) (a : Std.Usize) (b : Std.Usize) (c : Std.Usize)
+  (d : Std.Usize) (x : Std.U32) (y : Std.U32) :
+  Result (Array Std.U32 16#usize)
+  := do
+  let i ← Array.index_usize v a
+  let i1 ← Array.index_usize v b
+  let i2 ← Array.index_usize v c
+  let i3 ← Array.index_usize v d
+  let (va, vb, vc, vd) ← blake2s.mix i i1 i2 i3 x y
+  let v1 ← Array.update v a va
+  let v2 ← Array.update v1 b vb
+  let v3 ← Array.update v2 c vc
+  Array.update v3 d vd
+
+/-- [verissl::blake2s::permute]: loop 0:
+    Source: 'src/blake2s.rs', lines 55:4-58:5
+    Visibility: public -/
+@[rust_loop]
+def blake2s.permute_loop
+  (m : Array Std.U32 16#usize) (s : Std.Usize) (p : Array Std.U32 16#usize)
+  (k : Std.Usize) :
+  Result (Array Std.U32 16#usize)
+  := do
+  if k < 16#usize
+  then
+    let i ← s + k
+    let i1 ← Array.index_usize blake2s.SIGMA i
+    let i2 ← Array.index_usize m i1
+    let a ← Array.update p k i2
+    let k1 ← k + 1#usize
+    blake2s.permute_loop m s a k1
+  else ok p
+partial_fixpoint
+
+/-- [verissl::blake2s::permute]:
+    Source: 'src/blake2s.rs', lines 51:0-60:1
+    Visibility: public -/
+def blake2s.permute
+  (m : Array Std.U32 16#usize) (r : Std.Usize) :
+  Result (Array Std.U32 16#usize)
+  := do
+  let i ← r % 10#usize
+  let s ← 16#usize * i
+  let p := Array.repeat 16#usize 0#u32
+  blake2s.permute_loop m s p 0#usize
+
+/-- [verissl::blake2s::columns]:
+    Source: 'src/blake2s.rs', lines 63:0-68:1
+    Visibility: public -/
+def blake2s.columns
+  (v : Array Std.U32 16#usize) (p : Array Std.U32 16#usize) :
+  Result (Array Std.U32 16#usize)
+  := do
+  let i ← Array.index_usize p 0#usize
+  let i1 ← Array.index_usize p 1#usize
+  let v1 ← blake2s.g v 0#usize 4#usize 8#usize 12#usize i i1
+  let i2 ← Array.index_usize p 2#usize
+  let i3 ← Array.index_usize p 3#usize
+  let v2 ← blake2s.g v1 1#usize 5#usize 9#usize 13#usize i2 i3
+  let i4 ← Array.index_usize p 4#usize
+  let i5 ← Array.index_usize p 5#usize
+  let v3 ← blake2s.g v2 2#usize 6#usize 10#usize 14#usize i4 i5
+  let i6 ← Array.index_usize p 6#usize
+  let i7 ← Array.index_usize p 7#usize
+  blake2s.g v3 3#usize 7#usize 11#usize 15#usize i6 i7
+
+/-- [verissl::blake2s::diagonals]:
+    Source: 'src/blake2s.rs', lines 71:0-76:1
+    Visibility: public -/
+def blake2s.diagonals
+  (v : Array Std.U32 16#usize) (p : Array Std.U32 16#usize) :
+  Result (Array Std.U32 16#usize)
+  := do
+  let i ← Array.index_usize p 8#usize
+  let i1 ← Array.index_usize p 9#usize
+  let v1 ← blake2s.g v 0#usize 5#usize 10#usize 15#usize i i1
+  let i2 ← Array.index_usize p 10#usize
+  let i3 ← Array.index_usize p 11#usize
+  let v2 ← blake2s.g v1 1#usize 6#usize 11#usize 12#usize i2 i3
+  let i4 ← Array.index_usize p 12#usize
+  let i5 ← Array.index_usize p 13#usize
+  let v3 ← blake2s.g v2 2#usize 7#usize 8#usize 13#usize i4 i5
+  let i6 ← Array.index_usize p 14#usize
+  let i7 ← Array.index_usize p 15#usize
+  blake2s.g v3 3#usize 4#usize 9#usize 14#usize i6 i7
+
+/-- [verissl::blake2s::message]: loop 0:
+    Source: 'src/blake2s.rs', lines 82:4-85:5
+    Visibility: public -/
+@[rust_loop]
+def blake2s.message_loop
+  (block : Array Std.U8 64#usize) (m : Array Std.U32 16#usize) (i : Std.Usize)
+  :
+  Result (Array Std.U32 16#usize)
+  := do
+  if i < 16#usize
+  then
+    let s ← lift (Array.to_slice block)
+    let i1 ← chacha20.le_word s i
+    let a ← Array.update m i i1
+    let i2 ← i + 1#usize
+    blake2s.message_loop block a i2
+  else ok m
+partial_fixpoint
+
+/-- [verissl::blake2s::message]:
+    Source: 'src/blake2s.rs', lines 79:0-87:1
+    Visibility: public -/
+def blake2s.message
+  (block : Array Std.U8 64#usize) : Result (Array Std.U32 16#usize) := do
+  let m := Array.repeat 16#usize 0#u32
+  blake2s.message_loop block m 0#usize
+
+/-- [verissl::sha256::H0]
+    Source: 'src/sha256.rs', lines 18:0-20:2
+    Visibility: public -/
+@[global_simps, irreducible]
+def sha256.H0 : Array Std.U32 8#usize :=
+  Array.make 8#usize [
+    1779033703#u32, 3144134277#u32, 1013904242#u32, 2773480762#u32,
+    1359893119#u32, 2600822924#u32, 528734635#u32, 1541459225#u32
+    ]
+
+/-- [verissl::blake2s::start]:
+    Source: 'src/blake2s.rs', lines 90:0-99:1
+    Visibility: public -/
+def blake2s.start
+  (h : Array Std.U32 8#usize) (t : Std.U64) (last : Bool) :
+  Result (Array Std.U32 16#usize)
+  := do
+  let i ← Array.index_usize h 0#usize
+  let i1 ← Array.index_usize h 1#usize
+  let i2 ← Array.index_usize h 2#usize
+  let i3 ← Array.index_usize h 3#usize
+  let i4 ← Array.index_usize h 4#usize
+  let i5 ← Array.index_usize h 5#usize
+  let i6 ← Array.index_usize h 6#usize
+  let i7 ← Array.index_usize h 7#usize
+  let i8 ← Array.index_usize sha256.H0 0#usize
+  let i9 ← Array.index_usize sha256.H0 1#usize
+  let i10 ← Array.index_usize sha256.H0 2#usize
+  let i11 ← Array.index_usize sha256.H0 3#usize
+  let i12 ← Array.index_usize sha256.H0 4#usize
+  let i13 ← lift (UScalar.cast .U32 t)
+  let i14 ← lift (i12 ^^^ i13)
+  let i15 ← Array.index_usize sha256.H0 5#usize
+  let i16 ← t >>> 32#i32
+  let i17 ← lift (UScalar.cast .U32 i16)
+  let i18 ← lift (i15 ^^^ i17)
+  let i19 ←
+    if last
+    then
+      do
+      let i20 ← Array.index_usize sha256.H0 6#usize
+      ok (i20 ^^^ 4294967295#u32)
+    else Array.index_usize sha256.H0 6#usize
+  let i20 ← Array.index_usize sha256.H0 7#usize
+  ok
+    (Array.make 16#usize [
+      i, i1, i2, i3, i4, i5, i6, i7, i8, i9, i10, i11, i14, i18, i19, i20
+      ])
+
+/-- [verissl::blake2s::compress]: loop 0:
+    Source: 'src/blake2s.rs', lines 106:4-110:5
+    Visibility: public -/
+@[rust_loop]
+def blake2s.compress_loop0
+  (m : Array Std.U32 16#usize) (v : Array Std.U32 16#usize) (r : Std.Usize) :
+  Result (Array Std.U32 16#usize)
+  := do
+  if r < 10#usize
+  then
+    let p ← blake2s.permute m r
+    let a ← blake2s.columns v p
+    let v1 ← blake2s.diagonals a p
+    let r1 ← r + 1#usize
+    blake2s.compress_loop0 m v1 r1
+  else ok v
+partial_fixpoint
+
+/-- [verissl::blake2s::compress]: loop 1:
+    Source: 'src/blake2s.rs', lines 113:4-116:5
+    Visibility: public -/
+@[rust_loop]
+def blake2s.compress_loop1
+  (h : Array Std.U32 8#usize) (v : Array Std.U32 16#usize)
+  (out : Array Std.U32 8#usize) (i : Std.Usize) :
+  Result (Array Std.U32 8#usize)
+  := do
+  if i < 8#usize
+  then
+    let i1 ← Array.index_usize h i
+    let i2 ← Array.index_usize v i
+    let i3 ← lift (i1 ^^^ i2)
+    let i4 ← i + 8#usize
+    let i5 ← Array.index_usize v i4
+    let i6 ← lift (i3 ^^^ i5)
+    let a ← Array.update out i i6
+    let i7 ← i + 1#usize
+    blake2s.compress_loop1 h v a i7
+  else ok out
+partial_fixpoint
+
+/-- [verissl::blake2s::compress]:
+    Source: 'src/blake2s.rs', lines 102:0-118:1
+    Visibility: public -/
+def blake2s.compress
+  (h : Array Std.U32 8#usize) (block : Array Std.U8 64#usize) (t : Std.U64)
+  (last : Bool) :
+  Result (Array Std.U32 8#usize)
+  := do
+  let m ← blake2s.message block
+  let v ← blake2s.start h t last
+  let v1 ← blake2s.compress_loop0 m v 0#usize
+  blake2s.compress_loop1 h v1 h 0#usize
+
+/-- [verissl::blake2s::init]:
+    Source: 'src/blake2s.rs', lines 122:0-133:1
+    Visibility: public -/
+def blake2s.init
+  (kk : Std.Usize) (nn : Std.Usize) (salt : Array Std.U8 8#usize)
+  (personal : Array Std.U8 8#usize) :
+  Result (Array Std.U32 8#usize)
+  := do
+  let i ← Array.index_usize sha256.H0 0#usize
+  let i1 ← lift (i ^^^ 16842752#u32)
+  let i2 ← lift (UScalar.cast .U32 kk)
+  let i3 ← i2 <<< 8#i32
+  let i4 ← lift (i1 ^^^ i3)
+  let i5 ← lift (UScalar.cast .U32 nn)
+  let i6 ← lift (i4 ^^^ i5)
+  let i7 ← Array.index_usize sha256.H0 1#usize
+  let i8 ← Array.index_usize sha256.H0 2#usize
+  let i9 ← Array.index_usize sha256.H0 3#usize
+  let i10 ← Array.index_usize sha256.H0 4#usize
+  let s ← lift (Array.to_slice salt)
+  let i11 ← chacha20.le_word s 0#usize
+  let i12 ← lift (i10 ^^^ i11)
+  let i13 ← Array.index_usize sha256.H0 5#usize
+  let s1 ← lift (Array.to_slice salt)
+  let i14 ← chacha20.le_word s1 1#usize
+  let i15 ← lift (i13 ^^^ i14)
+  let i16 ← Array.index_usize sha256.H0 6#usize
+  let s2 ← lift (Array.to_slice personal)
+  let i17 ← chacha20.le_word s2 0#usize
+  let i18 ← lift (i16 ^^^ i17)
+  let i19 ← Array.index_usize sha256.H0 7#usize
+  let s3 ← lift (Array.to_slice personal)
+  let i20 ← chacha20.le_word s3 1#usize
+  let i21 ← lift (i19 ^^^ i20)
+  ok (Array.make 8#usize [ i6, i7, i8, i9, i12, i15, i18, i21 ])
+
+/-- [verissl::blake2s::last_block]: loop 0:
+    Source: 'src/blake2s.rs', lines 139:4-142:5
+    Visibility: public -/
+@[rust_loop]
+def blake2s.last_block_loop
+  (data : Slice Std.U8) (off : Std.Usize) (b : Array Std.U8 64#usize)
+  (i : Std.Usize) :
+  Result (Array Std.U8 64#usize)
+  := do
+  let i1 := Slice.len data
+  let i2 ← i1 - off
+  if i < i2
+  then
+    let i3 ← off + i
+    let i4 ← Slice.index_usize data i3
+    let a ← Array.update b i i4
+    let i5 ← i + 1#usize
+    blake2s.last_block_loop data off a i5
+  else ok b
+partial_fixpoint
+
+/-- [verissl::blake2s::last_block]:
+    Source: 'src/blake2s.rs', lines 136:0-144:1
+    Visibility: public -/
+def blake2s.last_block
+  (data : Slice Std.U8) (off : Std.Usize) :
+  Result (Array Std.U8 64#usize)
+  := do
+  let b := Array.repeat 64#usize 0#u8
+  blake2s.last_block_loop data off b 0#usize
+
+/-- [verissl::md::load_block]: loop 0:
+    Source: 'src/md.rs', lines 9:4-12:5
+    Visibility: public -/
+@[rust_loop]
+def md.load_block_loop
+  (msg : Slice Std.U8) (off : Std.Usize) (block : Array Std.U8 64#usize)
+  (i : Std.Usize) :
+  Result (Array Std.U8 64#usize)
+  := do
+  if i < 64#usize
+  then
+    let i1 ← off + i
+    let i2 ← Slice.index_usize msg i1
+    let a ← Array.update block i i2
+    let i3 ← i + 1#usize
+    md.load_block_loop msg off a i3
+  else ok block
+partial_fixpoint
+
+/-- [verissl::md::load_block]:
+    Source: 'src/md.rs', lines 6:0-14:1
+    Visibility: public -/
+def md.load_block
+  (msg : Slice Std.U8) (off : Std.Usize) : Result (Array Std.U8 64#usize) := do
+  let block := Array.repeat 64#usize 0#u8
+  md.load_block_loop msg off block 0#usize
+
+/-- [verissl::blake2s::absorb]: loop 0:
+    Source: 'src/blake2s.rs', lines 152:4-155:5
+    Visibility: public -/
+@[rust_loop]
+def blake2s.absorb_loop
+  (data : Slice Std.U8) (dd : Std.Usize) (s : Array Std.U32 8#usize)
+  (i : Std.Usize) :
+  Result (Array Std.U32 8#usize)
+  := do
+  let i1 ← i + 1#usize
+  if i1 < dd
+  then
+    let i2 ← 64#usize * i
+    let a ← md.load_block data i2
+    let i3 ← 64#usize * i1
+    let i4 ← lift (UScalar.cast .U64 i3)
+    let s1 ← blake2s.compress s a i4 false
+    blake2s.absorb_loop data dd s1 i1
+  else ok s
+partial_fixpoint
+
+/-- [verissl::blake2s::absorb]:
+    Source: 'src/blake2s.rs', lines 148:0-157:1
+    Visibility: public -/
+def blake2s.absorb
+  (h : Array Std.U32 8#usize) (data : Slice Std.U8) :
+  Result (Array Std.U32 8#usize)
+  := do
+  let i := Slice.len data
+  let dd ←
+    if i = 0#usize
+    then ok 1#usize
+    else do
+         let i1 := Slice.len data
+         let i2 ← i1 + 63#usize
+         i2 / 64#usize
+  let s ← blake2s.absorb_loop data dd h 0#usize
+  let i1 ← dd - 1#usize
+  let i2 ← 64#usize * i1
+  let a ← blake2s.last_block data i2
+  let i3 := Slice.len data
+  let i4 ← lift (UScalar.cast .U64 i3)
+  blake2s.compress s a i4 true
+
+/-- [verissl::blake2s::le_bytes]: loop 0:
+    Source: 'src/blake2s.rs', lines 163:4-170:5
+    Visibility: public -/
+@[rust_loop]
+def blake2s.le_bytes_loop
+  (h : Array Std.U32 8#usize) (out : Array Std.U8 32#usize) (i : Std.Usize) :
+  Result (Array Std.U8 32#usize)
+  := do
+  if i < 8#usize
+  then
+    let x ← Array.index_usize h i
+    let i1 ← 4#usize * i
+    let i2 ← lift (UScalar.cast .U8 x)
+    let out1 ← Array.update out i1 i2
+    let i3 ← x >>> 8#i32
+    let i4 ← i1 + 1#usize
+    let i5 ← lift (UScalar.cast .U8 i3)
+    let out2 ← Array.update out1 i4 i5
+    let i6 ← x >>> 16#i32
+    let i7 ← i1 + 2#usize
+    let i8 ← lift (UScalar.cast .U8 i6)
+    let out3 ← Array.update out2 i7 i8
+    let i9 ← x >>> 24#i32
+    let i10 ← i1 + 3#usize
+    let i11 ← lift (UScalar.cast .U8 i9)
+    let a ← Array.update out3 i10 i11
+    let i12 ← i + 1#usize
+    blake2s.le_bytes_loop h a i12
+  else ok out
+partial_fixpoint
+
+/-- [verissl::blake2s::le_bytes]:
+    Source: 'src/blake2s.rs', lines 160:0-172:1
+    Visibility: public -/
+def blake2s.le_bytes
+  (h : Array Std.U32 8#usize) : Result (Array Std.U8 32#usize) := do
+  let out := Array.repeat 32#usize 0#u8
+  blake2s.le_bytes_loop h out 0#usize
+
+/-- [verissl::blake2s::blake2s]: loop 0:
+    Source: 'src/blake2s.rs', lines 180:4-183:5
+    Visibility: public -/
+@[rust_loop]
+def blake2s.blake2s_loop
+  (key : Slice Std.U8) (kk : Std.Usize) (kb : Array Std.U8 64#usize)
+  (i : Std.Usize) :
+  Result (Array Std.U8 64#usize)
+  := do
+  if i < kk
+  then
+    let i1 ← Slice.index_usize key i
+    let a ← Array.update kb i i1
+    let i2 ← i + 1#usize
+    blake2s.blake2s_loop key kk a i2
+  else ok kb
+partial_fixpoint
+
+/-- [verissl::blake2s::blake2s]:
+    Source: 'src/blake2s.rs', lines 176:0-187:1
+    Visibility: public -/
+def blake2s.blake2s
+  (key : Slice Std.U8) (salt : Array Std.U8 8#usize)
+  (personal : Array Std.U8 8#usize) (nn : Std.Usize) (msg : Slice Std.U8) :
+  Result (alloc.vec.Vec Std.U8)
+  := do
+  let kk := Slice.len key
+  let kb := Array.repeat 64#usize 0#u8
+  let kb1 ← blake2s.blake2s_loop key kk kb 0#usize
+  let s ← lift (Array.to_slice kb1)
+  let i ← if kk > 0#usize
+            then ok 64#usize
+            else ok 0#usize
+  let v ← bytes.append_prefix (alloc.vec.Vec.new Std.U8) s i
+  let data ← bytes.append v msg
+  let a ← blake2s.init kk nn salt personal
+  let s1 := alloc.vec.Vec.deref data
+  let h ← blake2s.absorb a s1
+  let a1 ← blake2s.le_bytes h
+  let s2 ← lift (Array.to_slice a1)
+  bytes.append_prefix (alloc.vec.Vec.new Std.U8) s2 nn
+
 /-- [verissl::hkdf::MAX_LEN]
     Source: 'src/hkdf.rs', lines 8:0-8:32
     Visibility: public -/
@@ -1069,33 +1561,6 @@ def sha256.compress
   let s ← sha256.compress_loop0 w state 0#usize
   sha256.compress_loop1 state s state 0#usize
 
-/-- [verissl::md::load_block]: loop 0:
-    Source: 'src/md.rs', lines 9:4-12:5
-    Visibility: public -/
-@[rust_loop]
-def md.load_block_loop
-  (msg : Slice Std.U8) (off : Std.Usize) (block : Array Std.U8 64#usize)
-  (i : Std.Usize) :
-  Result (Array Std.U8 64#usize)
-  := do
-  if i < 64#usize
-  then
-    let i1 ← off + i
-    let i2 ← Slice.index_usize msg i1
-    let a ← Array.update block i i2
-    let i3 ← i + 1#usize
-    md.load_block_loop msg off a i3
-  else ok block
-partial_fixpoint
-
-/-- [verissl::md::load_block]:
-    Source: 'src/md.rs', lines 6:0-14:1
-    Visibility: public -/
-def md.load_block
-  (msg : Slice Std.U8) (off : Std.Usize) : Result (Array Std.U8 64#usize) := do
-  let block := Array.repeat 64#usize 0#u8
-  md.load_block_loop msg off block 0#usize
-
 /-- [verissl::sha256::absorb]: loop 0:
     Source: 'src/sha256.rs', lines 112:4-116:5
     Visibility: public -/
@@ -1270,16 +1735,6 @@ def sha256.digest_bytes
   (state : Array Std.U32 8#usize) : Result (Array Std.U8 32#usize) := do
   let out := Array.repeat 32#usize 0#u8
   sha256.digest_bytes_loop state out 0#usize
-
-/-- [verissl::sha256::H0]
-    Source: 'src/sha256.rs', lines 18:0-20:2
-    Visibility: public -/
-@[global_simps, irreducible]
-def sha256.H0 : Array Std.U32 8#usize :=
-  Array.make 8#usize [
-    1779033703#u32, 3144134277#u32, 1013904242#u32, 2773480762#u32,
-    1359893119#u32, 2600822924#u32, 528734635#u32, 1541459225#u32
-    ]
 
 /-- [verissl::sha256::sha256]:
     Source: 'src/sha256.rs', lines 149:0-151:1

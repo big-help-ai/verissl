@@ -8,7 +8,7 @@ The bar counts OpenSSL's algorithm entries (digests, ciphers, MACs, KDFs, key ex
 
 An ongoing effort to build OpenSSL-style cryptography in Rust that is **proven correct in Lean 4**. It began at Sundai Club's Hack 154 at MIT on December 13, 2026; the [project site](https://big-help-ai.github.io/verissl/) has the roadmap, and the [issues](https://github.com/big-help-ai/verissl/issues) are open for contributors. The Rust source is translated to Lean by [Charon](https://github.com/AeneasVerif/charon) and [Aeneas](https://github.com/AeneasVerif/aeneas), and the translation is proven equal to a specification transcribed from the standard.
 
-Proven so far: the cryptographic core of the TLS 1.3 suite X25519 + ChaCha20-Poly1305 + SHA-256, each proven end to end: **SHA-256** (FIPS 180-4), **HMAC-SHA256** (FIPS 198-1, RFC 2104), **HKDF-SHA256** (RFC 5869), **ChaCha20**, **Poly1305** and the **ChaCha20-Poly1305 AEAD** (RFC 8439), and **X25519** (RFC 7748). Also proven: **SHA-224** (FIPS 180-4), which shares SHA-256's code with a different initial value, **SM3** (GB/T 32905-2016, the Chinese national hash standard), **SHA-1** (FIPS 180-4) and **MD5** (RFC 1321), the last two legacy and no longer collision resistant, which share SHA-256's padding, and **SipHash** (Aumasson and Bernstein, 2012) with any round counts and an 8- or 16-byte tag, as OpenSSL's SIPHASH MAC offers. TLS itself (the handshake, key schedule, records and certificates) is not proven yet; see "Not done".
+Proven so far: the cryptographic core of the TLS 1.3 suite X25519 + ChaCha20-Poly1305 + SHA-256, each proven end to end: **SHA-256** (FIPS 180-4), **HMAC-SHA256** (FIPS 198-1, RFC 2104), **HKDF-SHA256** (RFC 5869), **ChaCha20**, **Poly1305** and the **ChaCha20-Poly1305 AEAD** (RFC 8439), and **X25519** (RFC 7748). Also proven: **SHA-224** (FIPS 180-4), which shares SHA-256's code with a different initial value, **SM3** (GB/T 32905-2016, the Chinese national hash standard), **BLAKE2s** (RFC 7693, keyed and unkeyed, with salt and personalization, so both OpenSSL's BLAKE2S-256 digest and its BLAKE2SMAC), **SHA-1** (FIPS 180-4) and **MD5** (RFC 1321), the last two legacy and no longer collision resistant, which share SHA-256's padding, and **SipHash** (Aumasson and Bernstein, 2012) with any round counts and an 8- or 16-byte tag, as OpenSSL's SIPHASH MAC offers. TLS itself (the handshake, key schedule, records and certificates) is not proven yet; see "Not done".
 
 ## What is proven
 
@@ -25,7 +25,7 @@ For every message whose length in bits fits in 64 bits (FIPS 180-4's own limit),
 - returns, with no panic (no overflow, no out-of-bounds index) and no infinite loop, and
 - returns exactly the digest that `Spec.Sha256.hash` defines.
 
-`sha224_correct` says the same for `verissl::sha256::sha224` against `Spec.Sha224.hash`. Both functions run the same `finish` (padding and compression) from their own initial value, and its proof covers any initial value. `sha1_correct` says the same for `verissl::sha1::sha1` against `Spec.Sha1.hash`. `md5_correct` and `sm3_correct` say the same for `verissl::md5::md5` and `verissl::sm3::sm3` against `Spec.Md5.hash` and `Spec.Sm3.hash`. MD5, SHA-1, SM3 and SHA-256 build their last one or two blocks with the shared `verissl::md::tail`, proven once in `Proofs/Md.lean`; MD5 passes it the length little-endian, the SHA functions big-endian.
+`sha224_correct` says the same for `verissl::sha256::sha224` against `Spec.Sha224.hash`. Both functions run the same `finish` (padding and compression) from their own initial value, and its proof covers any initial value. `sha1_correct` says the same for `verissl::sha1::sha1` against `Spec.Sha1.hash`. `blake2s_correct` covers BLAKE2s for every key of up to 64 bytes (the RFC allows 32), salt, personalization and output length up to 32 bytes; the key block plus the message must fit in a `Vec`. `md5_correct` and `sm3_correct` say the same for `verissl::md5::md5` and `verissl::sm3::sm3` against `Spec.Md5.hash` and `Spec.Sm3.hash`. MD5, SHA-1, SM3 and SHA-256 build their last one or two blocks with the shared `verissl::md::tail`, proven once in `Proofs/Md.lean`; MD5 passes it the length little-endian, the SHA functions big-endian.
 
 `siphash_correct` and `siphash128_correct` do the same for `verissl::siphash::siphash` and `siphash128` against `Spec.Siphash.mac` and `mac128`, for every 16-byte key, message and pair of round counts c and d (SipHash-2-4 is c = 2, d = 4; OpenSSL reads 0 as its default). There are no conditions. The 16-byte tag is not in the paper, so its spec follows the authors' reference implementation, which is also what OpenSSL computes.
 
@@ -61,10 +61,11 @@ The build checks that every theorem uses only Lean's three standard axioms (`pro
 
 | Path | What it is |
 | --- | --- |
-| `src/sha256.rs`, `src/sha1.rs`, `src/md5.rs`, `src/sm3.rs`, `src/md.rs`, `src/siphash.rs`, `src/hmac.rs`, `src/hkdf.rs`, `src/chacha20.rs`, `src/poly1305.rs`, `src/aead.rs`, `src/x25519.rs`, `src/bytes.rs` | The Rust implementation, written for Aeneas: `while` loops, fixed-size arrays, wrapping arithmetic |
+| `src/sha256.rs`, `src/sha1.rs`, `src/md5.rs`, `src/sm3.rs`, `src/blake2s.rs`, `src/md.rs`, `src/siphash.rs`, `src/hmac.rs`, `src/hkdf.rs`, `src/chacha20.rs`, `src/poly1305.rs`, `src/aead.rs`, `src/x25519.rs`, `src/bytes.rs` | The Rust implementation, written for Aeneas: `while` loops, fixed-size arrays, wrapping arithmetic |
 | `tests/vectors.rs` | SHA-256 and SHA-224: FIPS test vectors, and the padding boundaries checked against `shasum` |
 | `tests/sha1_vectors.rs` | SHA-1: FIPS test vectors and the padding boundaries |
 | `tests/md5_vectors.rs` | MD5: the RFC 1321 test suite and the padding boundaries |
+| `tests/blake2s_vectors.rs` | BLAKE2s: RFC 7693, keys, salts, personalizations and output lengths against Python's hashlib, and BLAKE2SMAC against `openssl mac` |
 | `tests/sm3_vectors.rs` | SM3: the standard's examples, the padding boundaries and a million bytes, checked against `openssl dgst -sm3` |
 | `tests/siphash_vectors.rs` | SipHash: the reference vectors, and lengths 0 to 39 with several round counts and both tag sizes checked against `openssl mac` |
 | `tests/hmac_vectors.rs` | HMAC-SHA256: RFC 4231 vectors, and key lengths 0/63/64/65 checked against `openssl` |
@@ -81,6 +82,7 @@ The build checks that every theorem uses only Lean's three standard axioms (`pro
 | `lean/Verissl/Proofs/Sha256.lean` | Whole messages for SHA-256 and SHA-224: the absorb loop, `finish`, digest output |
 | `lean/Verissl/Proofs/Sha1.lean` | SHA-1: the block function and whole messages |
 | `lean/Verissl/Proofs/Md5.lean` | MD5: the 64 steps, the block function and whole messages |
+| `lean/Verissl/Proofs/Blake2s.lean` | BLAKE2s: G, the permuted rounds, F, the parameter block, the data blocks and the output |
 | `lean/Verissl/Proofs/Sm3.lean` | SM3: message expansion, the 64 rounds and whole messages |
 | `lean/Verissl/Proofs/Siphash.lean` | SipHash: SipRound, any number of rounds, the message words and both tag sizes |
 | `lean/Verissl/Proofs/Bytes.lean` | Appending a slice (or a prefix of one) to a `Vec<u8>` |
@@ -114,7 +116,7 @@ Changing the Rust breaks the proofs: turning `rotate_right(13)` into `rotate_rig
 
 ## Using it from C
 
-`capi/` builds `libverissl.a` and `libverissl.dylib` (or `.so`) with `cargo build --release` in that folder. `capi/include/verissl.h` declares `verissl_sha256`, `verissl_sha224`, `verissl_sha1`, `verissl_md5`, `verissl_sm3`, `verissl_siphash`, `verissl_siphash128`, `verissl_hmac_sha256`, `verissl_hkdf_sha256_extract`/`_expand`, `verissl_chacha20`, `verissl_poly1305`, `verissl_chacha20_poly1305_seal`/`_open` and `verissl_x25519`.
+`capi/` builds `libverissl.a` and `libverissl.dylib` (or `.so`) with `cargo build --release` in that folder. `capi/include/verissl.h` declares `verissl_sha256`, `verissl_sha224`, `verissl_sha1`, `verissl_md5`, `verissl_sm3`, `verissl_blake2s`, `verissl_siphash`, `verissl_siphash128`, `verissl_hmac_sha256`, `verissl_hkdf_sha256_extract`/`_expand`, `verissl_chacha20`, `verissl_poly1305`, `verissl_chacha20_poly1305_seal`/`_open` and `verissl_x25519`.
 
 With the default `compat` feature it also exports the same functions under the names other libraries use, so existing C code can link against verissl without changes:
 

@@ -1,4 +1,4 @@
-/* C API for verissl: SHA-256, SHA-224, SM3, SHA-1 and MD5 (legacy), SipHash, HMAC-SHA256, HKDF-SHA256, ChaCha20, Poly1305, ChaCha20-Poly1305
+/* C API for verissl: SHA-256, SHA-224, SM3, BLAKE2s, SHA-1 and MD5 (legacy), SipHash, HMAC-SHA256, HKDF-SHA256, ChaCha20, Poly1305, ChaCha20-Poly1305
  * and X25519, each proven correct in Lean (see the repository README). The C glue in capi/ is
  * not proven. Inputs of length 0 may be NULL. */
 #ifndef VERISSL_H
@@ -15,6 +15,10 @@ void verissl_sha256(const uint8_t *msg, size_t msg_len, uint8_t out[32]);
 void verissl_sha224(const uint8_t *msg, size_t msg_len, uint8_t out[28]);
 void verissl_sha1(const uint8_t *msg, size_t msg_len, uint8_t out[20]);
 void verissl_sm3(const uint8_t *msg, size_t msg_len, uint8_t out[32]);
+/* BLAKE2s, keyed (key_len <= 32) or not, with optional 8-byte salt and personalization (NULL for
+ * zeros), out_len 1 to 32. Returns 1, or 0 for a bad key or output length. */
+int verissl_blake2s(const uint8_t *key, size_t key_len, const uint8_t *salt, const uint8_t *personal,
+                    const uint8_t *msg, size_t msg_len, uint8_t *out, size_t out_len);
 void verissl_md5(const uint8_t *msg, size_t msg_len, uint8_t out[16]);
 void verissl_hmac_sha256(const uint8_t *key, size_t key_len, const uint8_t *msg, size_t msg_len,
                          uint8_t out[32]);

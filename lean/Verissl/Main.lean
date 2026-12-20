@@ -2,6 +2,7 @@ import Verissl.Proofs.Sha256
 import Verissl.Proofs.Sha1
 import Verissl.Proofs.Md5
 import Verissl.Proofs.Sm3
+import Verissl.Proofs.Blake2s
 import Verissl.Proofs.Siphash
 import Verissl.Proofs.Hmac
 import Verissl.Proofs.Hkdf
@@ -17,7 +18,8 @@ The Rust function `verissl::sha256::sha256`, as translated to Lean by Charon and
 and never loops forever on any input whose length in bits fits in 64 bits (the limit FIPS 180-4 sets),
 and its output is exactly the SHA-256 digest defined in `Verissl.Spec.Sha256`. The same holds for
 `verissl::sha256::sha224` against `Spec.Sha224.hash`, for `verissl::sha1::sha1` against
-`Spec.Sha1.hash`, for `verissl::md5::md5` against `Spec.Md5.hash`, for `verissl::sm3::sm3` against `Spec.Sm3.hash`, for `verissl::siphash::siphash` and `siphash128` against `Spec.Siphash`, for
+`Spec.Sha1.hash`, for `verissl::md5::md5` against `Spec.Md5.hash`, for `verissl::sm3::sm3` against `Spec.Sm3.hash`, for `verissl::blake2s::blake2s` against
+`Spec.Blake2s.hash`, for `verissl::siphash::siphash` and `siphash128` against `Spec.Siphash`, for
 `verissl::hmac::hmac_sha256` against `Verissl.Spec.Hmac`, and for `verissl::hkdf::extract` and
 `verissl::hkdf::expand` against `Verissl.Spec.Hkdf`, and for `verissl::chacha20::encrypt` against
 `Verissl.Spec.Chacha20`, for `verissl::poly1305::poly1305` against `Verissl.Spec.Poly1305`, and for the ChaCha20-Poly1305 AEAD
@@ -75,6 +77,18 @@ theorem sm3_correct (msg : Slice U8) (h : 8 * msg.length < 2 ^ 64) :
     ∃ out, sm3.sm3 msg = ok out ∧
       out.val.map (·.bv) = Spec.Sm3.hash (msg.val.map (·.bv)) :=
   ok_of_spec (sm3.sm3_spec msg h)
+
+/-- **BLAKE2s is correct**, keyed or not. For every key of at most 64 bytes (RFC 7693 allows up to
+32), 8-byte salt and personalization, output length of at most 32 bytes and message, the Rust
+`blake2s` returns successfully with exactly `Spec.Blake2s.hash`, provided the key block plus the
+message fits in a `Vec` and its length in bytes fits in 64 bits. -/
+theorem blake2s_correct (key : Slice U8) (salt personal : Array U8 8#usize) (nn : Usize) (msg : Slice U8)
+    (hk : key.length ≤ 64) (hnn : nn.val ≤ 32) (hmsg : msg.length + 128 ≤ Usize.max)
+    (h64 : msg.length + 128 < 2 ^ 64) :
+    ∃ out, blake2s.blake2s key salt personal nn msg = ok out ∧
+      out.val.map (·.bv) = Spec.Blake2s.hash (key.val.map (·.bv)) (salt.val.map (·.bv))
+        (personal.val.map (·.bv)) nn.val (msg.val.map (·.bv)) :=
+  ok_of_spec (blake2s.blake2s_spec key salt personal nn msg hk hnn hmsg h64)
 
 /-- **SipHash is correct.** For every 16-byte key, message and pair of round counts `c`, `d`, the
 Rust `siphash` returns successfully with exactly `Spec.Siphash.mac c d key msg` (8-byte tag). -/

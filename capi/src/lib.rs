@@ -8,7 +8,7 @@
 
 use std::{ptr, slice};
 
-use verissl::{aead, chacha20, hkdf, hmac, md5, poly1305, sha1, sha256, siphash, sm3, x25519};
+use verissl::{aead, blake2s, chacha20, hkdf, hmac, md5, poly1305, sha1, sha256, siphash, sm3, x25519};
 
 #[cfg(feature = "compat")]
 mod compat;
@@ -62,6 +62,30 @@ pub unsafe extern "C" fn verissl_md5(msg: *const u8, msg_len: usize, out: *mut u
 #[no_mangle]
 pub unsafe extern "C" fn verissl_sm3(msg: *const u8, msg_len: usize, out: *mut u8) {
     output(out, &sm3::sm3(input(msg, msg_len)));
+}
+
+/// BLAKE2s (RFC 7693): writes `out_len` bytes (1 to 32) of the hash of `msg` with an optional
+/// `key` (at most 32 bytes), an 8-byte `salt` and an 8-byte `personal` (NULL for zeros). Returns 1,
+/// or 0 (writing nothing) for a bad key or output length.
+#[no_mangle]
+pub unsafe extern "C" fn verissl_blake2s(
+    key: *const u8,
+    key_len: usize,
+    salt: *const u8,
+    personal: *const u8,
+    msg: *const u8,
+    msg_len: usize,
+    out: *mut u8,
+    out_len: usize,
+) -> i32 {
+    if key_len > 32 || out_len == 0 || out_len > 32 {
+        return 0;
+    }
+    let zeros = [0u8; 8];
+    let salt = if salt.is_null() { &zeros } else { array(salt) };
+    let personal = if personal.is_null() { &zeros } else { array(personal) };
+    output(out, &blake2s::blake2s(input(key, key_len), salt, personal, out_len, input(msg, msg_len)));
+    1
 }
 
 /// HMAC-SHA256 (FIPS 198-1): writes 32 bytes to `out`.
