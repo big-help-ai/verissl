@@ -43,38 +43,49 @@ fn shake_fips202() {
     assert!(long.ends_with("2bee2d42852f079acd410582ee71a0583afb69006c"));
 }
 
-fn openssl_dgst(alg: &str, msg: &[u8], xoflen: Option<usize>) -> String {
-    let mut args = vec!["dgst".to_string(), format!("-{alg}"), "-r".into()];
-    if let Some(n) = xoflen {
-        args.extend(["-xoflen".into(), n.to_string()]);
-    }
-    let out = std::process::Command::new("openssl")
-        .args(&args)
-        .stdin(std::process::Stdio::piped())
-        .stdout(std::process::Stdio::piped())
-        .spawn()
-        .and_then(|mut child| {
-            use std::io::Write;
-            child.stdin.take().unwrap().write_all(msg)?;
-            child.wait_with_output()
-        })
-        .expect("openssl");
-    String::from_utf8(out.stdout).unwrap().split_whitespace().next().unwrap().to_string()
-}
-
-/// The original Keccak (domain 0x01) and OpenSSL's KECCAK-KMAC digests (domain 0x04), against
-/// the system's openssl.
+/// The original Keccak (domain 0x01) and OpenSSL's KECCAK-KMAC digests (domain 0x04), with
+/// references from `openssl dgst -keccak-* / -keccak-kmac-* [-xoflen n]` (OpenSSL 3.2 or later; the
+/// values are stored here because older system OpenSSLs, such as Ubuntu 24.04's 3.0, lack them).
 #[test]
-fn keccak_and_kmac_against_openssl() {
+fn keccak_and_kmac_vectors() {
     let m = msg();
-    for len in [0usize, 71, 72, 135, 136, 168, 400] {
-        for (alg, rate, n) in [("keccak-224", 144, 28), ("keccak-256", 136, 32), ("keccak-384", 104, 48), ("keccak-512", 72, 64)] {
-            assert_eq!(hex(&keccak(rate, 0x01, &m[..len], n)), openssl_dgst(alg, &m[..len], None), "{alg} len={len}");
-        }
-        for (alg, rate) in [("keccak-kmac-128", 168), ("keccak-kmac-256", 136)] {
-            for n in [1usize, 32, 200] {
-                assert_eq!(hex(&keccak(rate, 0x04, &m[..len], n)), openssl_dgst(alg, &m[..len], Some(n)), "{alg} len={len} n={n}");
-            }
-        }
+    let cases: [(usize, u8, usize, usize, &str); 34] = [
+        (144, 0x01, 0, 28, "f71837502ba8e10837bdd8d365adb85591895602fc552b48b7390abd"),
+        (136, 0x01, 0, 32, "c5d2460186f7233c927e7db2dcc703c0e500b653ca82273b7bfad8045d85a470"),
+        (104, 0x01, 0, 48, "2c23146a63a29acf99e73b88f8c24eaa7dc60aa771780ccc006afbfa8fe2479b2dd2b21362337441ac12b515911957ff"),
+        (72, 0x01, 0, 64, "0eab42de4c3ceb9235fc91acffe746b29c29a8c366b7c60e4e67c466f36a4304c00fa9caf9d87976ba469bcbe06713b435f091ef2769fb160cdab33d3670680e"),
+        (144, 0x01, 72, 28, "47d5a51512214a91b568b84736f3cf2155777ffb49647178ae1c82a2"),
+        (136, 0x01, 72, 32, "d3d7385755ee4ce33a2465a552a5c93c6dda00f02039eacf986df7a0d0fed6a7"),
+        (104, 0x01, 72, 48, "afc9958ae8f4d8ed8b29960cc1ae4f155b3d3c896146c5bd37a5bb2ec496476e1f866a6e75ad4edc79628a39a83c039a"),
+        (72, 0x01, 72, 64, "37a7bb4b98c881eaab05502dabad7e04e0819e430f1c35073bc9c0c1798963c39e2a2a8a7b713be468f3ed12b90016eb5203f81110be6fe8ff6b6bd046f62190"),
+        (144, 0x01, 136, 28, "292d8e56d0b642ee8c48e0cc4ce074e51516017f52ece1f5c811224f"),
+        (136, 0x01, 136, 32, "9a6690e8c4045e309833f768e9c6707bfd2d9425e87beb8f9f280b79d916f111"),
+        (104, 0x01, 136, 48, "0cf8f4383e06380a6845be858491b071e6cf4980036a588fe7c6fe3df04d31dea65504c12159d7859ba57e0c495bc990"),
+        (72, 0x01, 136, 64, "6322ed3f8e1e97519b049f3edda9f061fb7b52c6978d8b3af731d2f4de1c7eb784ae1162c371f82568df594a43d79dbee828ae0a465b05fca34969a38fd8fb8d"),
+        (144, 0x01, 400, 28, "1d1c0d0439b82287023f1647b9cda1fd78259e31870ba95147b69aa5"),
+        (136, 0x01, 400, 32, "c23ef254e7673d000a33b6618bc83ee3cada761b2aa76848b7e2d0cb2c572f67"),
+        (104, 0x01, 400, 48, "583324a6393ff283da6f389f123cc34e0707acebe4a2f0184548cc497cceccd48d5a45f11b1d65fc18380c2f3baffd9a"),
+        (72, 0x01, 400, 64, "93547581c34c57bf5eea4e5c643509ab5cda8581636fdba131bfa42325014465850ac1f6d04422cf4191e5ec4dd61b66c1164e05bbc90f4bd6e1378691ad5fd2"),
+        (168, 0x04, 0, 1, "83"),
+        (168, 0x04, 0, 32, "83aa04c211dc19d16912571ed0a75130d36aebd58562dd080c1ea84a8c7d73f7"),
+        (168, 0x04, 0, 200, "83aa04c211dc19d16912571ed0a75130d36aebd58562dd080c1ea84a8c7d73f7e23dae72079f856934c8a344911d465547c012a6cfa9d8bdb64f32ad9575d8dc0249a7b520799721e2c2738678ba23872401e682f9c2605dc4312bcc0b5acc699be8d086a8e16592af0f68da636dd100043a360f7da94ff7f44084cf1f9a4648ef516e0463a23d590786fa8222d5c81978684c1934bd2b1189d80ad4d1b55f603b055c65d8a4e15ba039f63588ac399ec14523d631bbee4a2d5869caf887b4d1911bc2b7908db60e"),
+        (136, 0x04, 0, 1, "70"),
+        (136, 0x04, 0, 32, "700eb71ffd0c7eceb15c7eb439aa9cc7b1f8c28c358d0335f635b0249510b4bc"),
+        (136, 0x04, 0, 200, "700eb71ffd0c7eceb15c7eb439aa9cc7b1f8c28c358d0335f635b0249510b4bc0325d5d967108947bdf315f9b662db16a160e96877dc5e1479a942a98010802c1da2d1c95fd730a7d2f89ac55aa4eca7dc2a7cb0b66a783ee3a72918b186b82758dd969a1f587d27a153d03a274e11daead87a5e36efd00beddd1cf25133d74274547292718ffa39debf14482543df1790441283f89520204f18debf698d78345fa6ee45611ae1f828b84d02207c408617c8ebb06b2e059f1dfe55f13abb1bc812dd76aa378b71e0"),
+        (168, 0x04, 168, 1, "24"),
+        (168, 0x04, 168, 32, "24d3e4503d43e586c5aecdf818e5a01faf7f4e97460f2eda54b51dbc7fcf3dc4"),
+        (168, 0x04, 168, 200, "24d3e4503d43e586c5aecdf818e5a01faf7f4e97460f2eda54b51dbc7fcf3dc4dcfa1755672b96166be12affeb94ce185898e6cb310b3526bcaac23e5f32e9b7b871017c012287f272f504ff58ef6aa6a0c67151054a44e79c285ebffed16c19842194e6bb8ab056dc590f1b9b7b079bd3dbc5cec5b23f34a3f8d91b94ab3ab6745f1c7f7da19716bf0b72a397d9e7a6fb844fe960a2cdd2cdb982e2bff102592c2ec4915f3899cd2ff26d8eb9ca3a75bb6139ae745fd1f9a002ce7e37d48f874906003a32805f4d"),
+        (136, 0x04, 168, 1, "0d"),
+        (136, 0x04, 168, 32, "0ddad18695761bde5ae9606dd5436e7f9084db92fb4233f104f04a0d6ade3629"),
+        (136, 0x04, 168, 200, "0ddad18695761bde5ae9606dd5436e7f9084db92fb4233f104f04a0d6ade362928dbae6e6a0369dce688d4aef7c07cb377e74bf174986704a01c40faea22ca3ebf81c1b01fdea8032260cd9d3dc984e02203fb5ed534b7dc5b0ac1f4eb8617423490b13311c4d51ef9ea64231e60de5936c723ca303291536e75a6799c1934eea4a32ece50e54c2a92bd49976fd96585d29fab1425e77d8a4b03bd117d4f046a7c898e05b3d247664ecee1fab8da9f28fb3cae90662f845a14f68e30a6427545a82fa32bfa8cc884"),
+        (168, 0x04, 400, 1, "71"),
+        (168, 0x04, 400, 32, "71d7e915fb1711edf1419782a13db188dc47aa867ddcc3d8497d898690f53ec2"),
+        (168, 0x04, 400, 200, "71d7e915fb1711edf1419782a13db188dc47aa867ddcc3d8497d898690f53ec24950ef9f52244d28f8eff3c770cc650d778d2554322fc8c98f7fefd9ea8f92feae316bc8794246c04a5e683ac53fb511d1bbbee80d2809e7fd39fdc57cb68a7ddcf876307929eb211ca5341b1de485bfa02df05a01bba94677d75af9262350cd5f4f5e46be3aa020ea73d5fa47610a7beecf6a6090e04a15031e0dad408be6aa9566a7ecf51eacdbd085e821b4f5e61ed346ccbe46c4cf25d97938dceb7ce075bd5f4c12d34b9e86"),
+        (136, 0x04, 400, 1, "b4"),
+        (136, 0x04, 400, 32, "b45d9d576a751a983f29a221b3f01454ba9080cc35dc1edef5f5cd543d06324c"),
+        (136, 0x04, 400, 200, "b45d9d576a751a983f29a221b3f01454ba9080cc35dc1edef5f5cd543d06324c0b242be67fc989d8679e401a84b779a39404f78eeb35b8b2a246e229ae6f20d3b2f37f4e58b5d9cab1f723d3d0c2356e159d839c0f72d788cab9eaeff2d0f76ceca40294c9703ef84bc1dbd3a418c4350d1a952653a64ad47cdadb48ab1c1e6e7949baef0d152a5855f3c0392589cee7e8de55a1b0cf548e4ea825cb7dde203a4920e07d2e8f65d2770f22f9fb9b30ee9a988c0efaa6a387d9e34acc292b3054dc42cad2bee26c4b"),
+    ];
+    for (rate, ds, len, n, want) in cases {
+        assert_eq!(hex(&keccak(rate, ds, &m[..len], n)), want, "rate={rate} ds={ds:#x} len={len} n={n}");
     }
 }
