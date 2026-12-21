@@ -8,7 +8,7 @@
 
 use std::{ptr, slice};
 
-use verissl::{aead, blake2s, chacha20, hkdf, hmac, md5, poly1305, sha1, sha256, siphash, sm3, x25519};
+use verissl::{aead, blake2s, chacha20, hkdf, hmac, keccak, md5, poly1305, sha1, sha256, siphash, sm3, x25519};
 
 #[cfg(feature = "compat")]
 mod compat;
@@ -86,6 +86,45 @@ pub unsafe extern "C" fn verissl_blake2s(
     let personal = if personal.is_null() { &zeros } else { array(personal) };
     output(out, &blake2s::blake2s(input(key, key_len), salt, personal, out_len, input(msg, msg_len)));
     1
+}
+
+/// The Keccak sponge (FIPS 202) with `rate` bytes (a multiple of 8, at most 200) and domain byte
+/// `ds`: writes `out_len` bytes. Returns 1, or 0 (writing nothing) for a bad rate.
+#[no_mangle]
+pub unsafe extern "C" fn verissl_keccak(rate: usize, ds: u8, msg: *const u8, msg_len: usize, out: *mut u8, out_len: usize) -> i32 {
+    if rate == 0 || rate > 200 || rate % 8 != 0 {
+        return 0;
+    }
+    output(out, &keccak::keccak(rate, ds, input(msg, msg_len), out_len));
+    1
+}
+
+/// SHA3-224, SHA3-256, SHA3-384 and SHA3-512 (FIPS 202).
+#[no_mangle]
+pub unsafe extern "C" fn verissl_sha3_224(msg: *const u8, msg_len: usize, out: *mut u8) {
+    verissl_keccak(144, 0x06, msg, msg_len, out, 28);
+}
+#[no_mangle]
+pub unsafe extern "C" fn verissl_sha3_256(msg: *const u8, msg_len: usize, out: *mut u8) {
+    verissl_keccak(136, 0x06, msg, msg_len, out, 32);
+}
+#[no_mangle]
+pub unsafe extern "C" fn verissl_sha3_384(msg: *const u8, msg_len: usize, out: *mut u8) {
+    verissl_keccak(104, 0x06, msg, msg_len, out, 48);
+}
+#[no_mangle]
+pub unsafe extern "C" fn verissl_sha3_512(msg: *const u8, msg_len: usize, out: *mut u8) {
+    verissl_keccak(72, 0x06, msg, msg_len, out, 64);
+}
+
+/// SHAKE128 and SHAKE256 (FIPS 202): `out_len` bytes of output.
+#[no_mangle]
+pub unsafe extern "C" fn verissl_shake128(msg: *const u8, msg_len: usize, out: *mut u8, out_len: usize) {
+    verissl_keccak(168, 0x1f, msg, msg_len, out, out_len);
+}
+#[no_mangle]
+pub unsafe extern "C" fn verissl_shake256(msg: *const u8, msg_len: usize, out: *mut u8, out_len: usize) {
+    verissl_keccak(136, 0x1f, msg, msg_len, out, out_len);
 }
 
 /// HMAC-SHA256 (FIPS 198-1): writes 32 bytes to `out`.

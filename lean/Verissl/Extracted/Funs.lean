@@ -1897,6 +1897,353 @@ def hkdf.expand
   let s := alloc.vec.Vec.deref all
   bytes.append_prefix (alloc.vec.Vec.new Std.U8) s len
 
+/-- [verissl::keccak::RC]
+    Source: 'src/keccak.rs', lines 11:0-18:2
+    Visibility: public -/
+@[global_simps, irreducible]
+def keccak.RC : Array Std.U64 24#usize :=
+  Array.make 24#usize [
+    1#u64, 32898#u64, 9223372036854808714#u64, 9223372039002292224#u64,
+    32907#u64, 2147483649#u64, 9223372039002292353#u64,
+    9223372036854808585#u64, 138#u64, 136#u64, 2147516425#u64, 2147483658#u64,
+    2147516555#u64, 9223372036854775947#u64, 9223372036854808713#u64,
+    9223372036854808579#u64, 9223372036854808578#u64, 9223372036854775936#u64,
+    32778#u64, 9223372039002259466#u64, 9223372039002292353#u64,
+    9223372036854808704#u64, 2147483649#u64, 9223372039002292232#u64
+    ]
+
+/-- [verissl::keccak::ROT]
+    Source: 'src/keccak.rs', lines 21:0-23:2
+    Visibility: public -/
+@[global_simps, irreducible]
+def keccak.ROT : Array Std.U32 25#usize :=
+  Array.make 25#usize [
+    0#u32, 1#u32, 62#u32, 28#u32, 27#u32, 36#u32, 44#u32, 6#u32, 55#u32,
+    20#u32, 3#u32, 10#u32, 43#u32, 25#u32, 39#u32, 41#u32, 45#u32, 15#u32,
+    21#u32, 8#u32, 18#u32, 2#u32, 61#u32, 56#u32, 14#u32
+    ]
+
+/-- [verissl::keccak::theta]: loop 0:
+    Source: 'src/keccak.rs', lines 29:4-32:5
+    Visibility: public -/
+@[rust_loop]
+def keccak.theta_loop0
+  (a : Array Std.U64 25#usize) (c : Array Std.U64 5#usize) (x : Std.Usize) :
+  Result (Array Std.U64 5#usize)
+  := do
+  if x < 5#usize
+  then
+    let i ← Array.index_usize a x
+    let i1 ← x + 5#usize
+    let i2 ← Array.index_usize a i1
+    let i3 ← lift (i ^^^ i2)
+    let i4 ← x + 10#usize
+    let i5 ← Array.index_usize a i4
+    let i6 ← lift (i3 ^^^ i5)
+    let i7 ← x + 15#usize
+    let i8 ← Array.index_usize a i7
+    let i9 ← lift (i6 ^^^ i8)
+    let i10 ← x + 20#usize
+    let i11 ← Array.index_usize a i10
+    let i12 ← lift (i9 ^^^ i11)
+    let a1 ← Array.update c x i12
+    let x1 ← x + 1#usize
+    keccak.theta_loop0 a a1 x1
+  else ok c
+partial_fixpoint
+
+/-- [verissl::keccak::theta]: loop 1:
+    Source: 'src/keccak.rs', lines 35:4-38:5
+    Visibility: public -/
+@[rust_loop]
+def keccak.theta_loop1
+  (a : Array Std.U64 25#usize) (c : Array Std.U64 5#usize)
+  (out : Array Std.U64 25#usize) (j : Std.Usize) :
+  Result (Array Std.U64 25#usize)
+  := do
+  if j < 25#usize
+  then
+    let i ← Array.index_usize a j
+    let i1 ← j + 4#usize
+    let i2 ← i1 % 5#usize
+    let i3 ← Array.index_usize c i2
+    let i4 ← lift (i ^^^ i3)
+    let i5 ← j + 1#usize
+    let i6 ← i5 % 5#usize
+    let i7 ← Array.index_usize c i6
+    let i8 ← lift (core.num.U64.rotate_left i7 1#u32)
+    let i9 ← lift (i4 ^^^ i8)
+    let a1 ← Array.update out j i9
+    keccak.theta_loop1 a c a1 i5
+  else ok out
+partial_fixpoint
+
+/-- [verissl::keccak::theta]:
+    Source: 'src/keccak.rs', lines 26:0-40:1
+    Visibility: public -/
+def keccak.theta
+  (a : Array Std.U64 25#usize) : Result (Array Std.U64 25#usize) := do
+  let c := Array.repeat 5#usize 0#u64
+  let c1 ← keccak.theta_loop0 a c 0#usize
+  let out := Array.repeat 25#usize 0#u64
+  keccak.theta_loop1 a c1 out 0#usize
+
+/-- [verissl::keccak::rho_pi]: loop 0:
+    Source: 'src/keccak.rs', lines 47:4-52:5
+    Visibility: public -/
+@[rust_loop]
+def keccak.rho_pi_loop
+  (a : Array Std.U64 25#usize) (out : Array Std.U64 25#usize) (j : Std.Usize) :
+  Result (Array Std.U64 25#usize)
+  := do
+  if j < 25#usize
+  then
+    let x ← j % 5#usize
+    let i ← j / 5#usize
+    let i1 ← 3#usize * i
+    let i2 ← x + i1
+    let i3 ← i2 % 5#usize
+    let i4 ← 5#usize * x
+    let src ← i3 + i4
+    let i5 ← Array.index_usize a src
+    let i6 ← Array.index_usize keccak.ROT src
+    let i7 ← lift (core.num.U64.rotate_left i5 i6)
+    let a1 ← Array.update out j i7
+    let j1 ← j + 1#usize
+    keccak.rho_pi_loop a a1 j1
+  else ok out
+partial_fixpoint
+
+/-- [verissl::keccak::rho_pi]:
+    Source: 'src/keccak.rs', lines 44:0-54:1
+    Visibility: public -/
+def keccak.rho_pi
+  (a : Array Std.U64 25#usize) : Result (Array Std.U64 25#usize) := do
+  let out := Array.repeat 25#usize 0#u64
+  keccak.rho_pi_loop a out 0#usize
+
+/-- [verissl::keccak::chi]: loop 0:
+    Source: 'src/keccak.rs', lines 60:4-65:5
+    Visibility: public -/
+@[rust_loop]
+def keccak.chi_loop
+  (a : Array Std.U64 25#usize) (out : Array Std.U64 25#usize) (j : Std.Usize) :
+  Result (Array Std.U64 25#usize)
+  := do
+  if j < 25#usize
+  then
+    let x ← j % 5#usize
+    let row ← j - x
+    let i ← Array.index_usize a j
+    let i1 ← x + 1#usize
+    let i2 ← i1 % 5#usize
+    let i3 ← row + i2
+    let i4 ← Array.index_usize a i3
+    let i5 ← lift (~~~ i4)
+    let i6 ← x + 2#usize
+    let i7 ← i6 % 5#usize
+    let i8 ← row + i7
+    let i9 ← Array.index_usize a i8
+    let i10 ← lift (i5 &&& i9)
+    let i11 ← lift (i ^^^ i10)
+    let a1 ← Array.update out j i11
+    let j1 ← j + 1#usize
+    keccak.chi_loop a a1 j1
+  else ok out
+partial_fixpoint
+
+/-- [verissl::keccak::chi]:
+    Source: 'src/keccak.rs', lines 57:0-67:1
+    Visibility: public -/
+def keccak.chi
+  (a : Array Std.U64 25#usize) : Result (Array Std.U64 25#usize) := do
+  let out := Array.repeat 25#usize 0#u64
+  keccak.chi_loop a out 0#usize
+
+/-- [verissl::keccak::permute]: loop 0:
+    Source: 'src/keccak.rs', lines 73:4-78:5
+    Visibility: public -/
+@[rust_loop]
+def keccak.permute_loop
+  (s : Array Std.U64 25#usize) (i : Std.Usize) :
+  Result (Array Std.U64 25#usize)
+  := do
+  if i < 24#usize
+  then
+    let a ← keccak.theta s
+    let a1 ← keccak.rho_pi a
+    let t ← keccak.chi a1
+    let i1 ← Array.index_usize keccak.RC i
+    let i2 ← Array.index_usize t 0#usize
+    let i3 ← lift (i2 ^^^ i1)
+    let t1 ← Array.update t 0#usize i3
+    let i4 ← i + 1#usize
+    keccak.permute_loop t1 i4
+  else ok s
+partial_fixpoint
+
+/-- [verissl::keccak::permute]:
+    Source: 'src/keccak.rs', lines 70:0-80:1
+    Visibility: public -/
+@[reducible]
+def keccak.permute
+  (a : Array Std.U64 25#usize) : Result (Array Std.U64 25#usize) := do
+  keccak.permute_loop a 0#usize
+
+/-- [verissl::keccak::xor_block]: loop 0:
+    Source: 'src/keccak.rs', lines 87:4-90:5
+    Visibility: public -/
+@[rust_loop]
+def keccak.xor_block_loop
+  (s : Array Std.U64 25#usize) (b : Slice Std.U8) (off : Std.Usize)
+  (rate : Std.Usize) (out : Array Std.U64 25#usize) (i : Std.Usize) :
+  Result (Array Std.U64 25#usize)
+  := do
+  let i1 ← rate / 8#usize
+  if i < i1
+  then
+    let i2 ← Array.index_usize s i
+    let i3 ← 8#usize * i
+    let i4 ← off + i3
+    let i5 ← poly1305.load_le b i4 8#usize
+    let i6 ← lift (UScalar.cast .U64 i5)
+    let i7 ← lift (i2 ^^^ i6)
+    let a ← Array.update out i i7
+    let i8 ← i + 1#usize
+    keccak.xor_block_loop s b off rate a i8
+  else ok out
+partial_fixpoint
+
+/-- [verissl::keccak::xor_block]:
+    Source: 'src/keccak.rs', lines 84:0-92:1
+    Visibility: public -/
+@[reducible]
+def keccak.xor_block
+  (s : Array Std.U64 25#usize) (b : Slice Std.U8) (off : Std.Usize)
+  (rate : Std.Usize) :
+  Result (Array Std.U64 25#usize)
+  := do
+  keccak.xor_block_loop s b off rate s 0#usize
+
+/-- [verissl::keccak::last_block]: loop 0:
+    Source: 'src/keccak.rs', lines 99:4-102:5
+    Visibility: public -/
+@[rust_loop]
+def keccak.last_block_loop
+  (msg : Slice Std.U8) (off : Std.Usize) (b : Array Std.U8 200#usize)
+  (i : Std.Usize) :
+  Result (Array Std.U8 200#usize)
+  := do
+  let i1 := Slice.len msg
+  let i2 ← i1 - off
+  if i < i2
+  then
+    let i3 ← off + i
+    let i4 ← Slice.index_usize msg i3
+    let a ← Array.update b i i4
+    let i5 ← i + 1#usize
+    keccak.last_block_loop msg off a i5
+  else ok b
+partial_fixpoint
+
+/-- [verissl::keccak::last_block]:
+    Source: 'src/keccak.rs', lines 96:0-106:1
+    Visibility: public -/
+def keccak.last_block
+  (msg : Slice Std.U8) (off : Std.Usize) (rate : Std.Usize) (ds : Std.U8) :
+  Result (Array Std.U8 200#usize)
+  := do
+  let b := Array.repeat 200#usize 0#u8
+  let b1 ← keccak.last_block_loop msg off b 0#usize
+  let i := Slice.len msg
+  let i1 ← i - off
+  let b2 ← Array.update b1 i1 ds
+  let i2 ← rate - 1#usize
+  let i3 ← Array.index_usize b2 i2
+  let i4 ← lift (i3 ^^^ 128#u8)
+  Array.update b2 i2 i4
+
+/-- [verissl::keccak::squeeze_state]:
+    Source: 'src/keccak.rs', lines 109:0-115:1
+    Visibility: public -/
+def keccak.squeeze_state
+  (s : Array Std.U64 25#usize) (k : Std.Usize) (rate : Std.Usize) :
+  Result (Array Std.U64 25#usize)
+  := do
+  if k > 0#usize
+  then let i ← k % rate
+       if i = 0#usize
+       then keccak.permute s
+       else ok s
+  else ok s
+
+/-- [verissl::keccak::state_byte]:
+    Source: 'src/keccak.rs', lines 118:0-120:1
+    Visibility: public -/
+def keccak.state_byte
+  (s : Array Std.U64 25#usize) (p : Std.Usize) : Result Std.U8 := do
+  let i ← p / 8#usize
+  let i1 ← Array.index_usize s i
+  let i2 ← p % 8#usize
+  let i3 ← 8#usize * i2
+  let i4 ← i1 >>> i3
+  ok (UScalar.cast .U8 i4)
+
+/-- [verissl::keccak::keccak]: loop 0:
+    Source: 'src/keccak.rs', lines 127:4-130:5
+    Visibility: public -/
+@[rust_loop]
+def keccak.keccak_loop0
+  (rate : Std.Usize) (msg : Slice Std.U8) (s : Array Std.U64 25#usize)
+  (off : Std.Usize) :
+  Result ((Array Std.U64 25#usize) × Std.Usize)
+  := do
+  let i := Slice.len msg
+  let i1 ← i - off
+  if i1 >= rate
+  then
+    let a ← keccak.xor_block s msg off rate
+    let s1 ← keccak.permute a
+    let off1 ← off + rate
+    keccak.keccak_loop0 rate msg s1 off1
+  else ok (s, off)
+partial_fixpoint
+
+/-- [verissl::keccak::keccak]: loop 1:
+    Source: 'src/keccak.rs', lines 134:4-138:5
+    Visibility: public -/
+@[rust_loop]
+def keccak.keccak_loop1
+  (rate : Std.Usize) (outlen : Std.Usize) (s : Array Std.U64 25#usize)
+  (out : alloc.vec.Vec Std.U8) (k : Std.Usize) :
+  Result (alloc.vec.Vec Std.U8)
+  := do
+  if k < outlen
+  then
+    let s1 ← keccak.squeeze_state s k rate
+    let i ← k % rate
+    let i1 ← keccak.state_byte s1 i
+    let out1 ← alloc.vec.Vec.push out i1
+    let k1 ← k + 1#usize
+    keccak.keccak_loop1 rate outlen s1 out1 k1
+  else ok out
+partial_fixpoint
+
+/-- [verissl::keccak::keccak]:
+    Source: 'src/keccak.rs', lines 124:0-140:1
+    Visibility: public -/
+def keccak.keccak
+  (rate : Std.Usize) (ds : Std.U8) (msg : Slice Std.U8) (outlen : Std.Usize) :
+  Result (alloc.vec.Vec Std.U8)
+  := do
+  let s := Array.repeat 25#usize 0#u64
+  let (s1, off) ← keccak.keccak_loop0 rate msg s 0#usize
+  let a ← keccak.last_block msg off rate ds
+  let s2 ← lift (Array.to_slice a)
+  let a1 ← keccak.xor_block s1 s2 0#usize rate
+  let s3 ← keccak.permute a1
+  keccak.keccak_loop1 rate outlen s3 (alloc.vec.Vec.new Std.U8) 0#usize
+
 /-- [verissl::md::le_bit_len]:
     Source: 'src/md.rs', lines 46:0-58:1
     Visibility: public -/

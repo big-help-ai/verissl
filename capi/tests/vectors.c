@@ -34,6 +34,13 @@ int main(void) {
   verissl_sm3((const uint8_t *)"abc", 3, out);
   expect("verissl_sm3", out, "66c7f0f462eeedd9d1f2d46bdc10e4e24167c4875cf2f7a2297da02b8f4ba8e0");
 
+  /* SHA-3 and SHAKE (FIPS 202 examples) */
+  verissl_sha3_256((const uint8_t *)"abc", 3, out);
+  expect("verissl_sha3_256", out, "3a985da74fe225b2045c172d6bd390bd855f086e3e9d525b46bfe24511431532");
+  verissl_shake128(NULL, 0, out, 32);
+  expect("verissl_shake128", out, "7f9c2ba4e88f827d616045507605853ed73b8093f6efbc88eb1a6eacfa66ef26");
+  if (verissl_keccak(137, 0x06, NULL, 0, out, 32)) { printf("FAIL keccak accepted rate 137\n"); fails++; }
+
   /* BLAKE2s: RFC 7693 appendix B, and the keyed reference vector (key 00..1f, empty message) */
   if (!verissl_blake2s(NULL, 0, NULL, NULL, (const uint8_t *)"abc", 3, out, 32)) fails++;
   expect("verissl_blake2s", out, "508c5e8c327c14e2e1a72ba34eeb452f37458b209ed63a294d999b4c86675982");

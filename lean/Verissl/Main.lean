@@ -3,6 +3,7 @@ import Verissl.Proofs.Sha1
 import Verissl.Proofs.Md5
 import Verissl.Proofs.Sm3
 import Verissl.Proofs.Blake2s
+import Verissl.Proofs.Keccak
 import Verissl.Proofs.Siphash
 import Verissl.Proofs.Hmac
 import Verissl.Proofs.Hkdf
@@ -19,7 +20,7 @@ and never loops forever on any input whose length in bits fits in 64 bits (the l
 and its output is exactly the SHA-256 digest defined in `Verissl.Spec.Sha256`. The same holds for
 `verissl::sha256::sha224` against `Spec.Sha224.hash`, for `verissl::sha1::sha1` against
 `Spec.Sha1.hash`, for `verissl::md5::md5` against `Spec.Md5.hash`, for `verissl::sm3::sm3` against `Spec.Sm3.hash`, for `verissl::blake2s::blake2s` against
-`Spec.Blake2s.hash`, for `verissl::siphash::siphash` and `siphash128` against `Spec.Siphash`, for
+`Spec.Blake2s.hash`, for `verissl::keccak::keccak` against `Spec.Keccak.sponge`, for `verissl::siphash::siphash` and `siphash128` against `Spec.Siphash`, for
 `verissl::hmac::hmac_sha256` against `Verissl.Spec.Hmac`, and for `verissl::hkdf::extract` and
 `verissl::hkdf::expand` against `Verissl.Spec.Hkdf`, and for `verissl::chacha20::encrypt` against
 `Verissl.Spec.Chacha20`, for `verissl::poly1305::poly1305` against `Verissl.Spec.Poly1305`, and for the ChaCha20-Poly1305 AEAD
@@ -89,6 +90,17 @@ theorem blake2s_correct (key : Slice U8) (salt personal : Array U8 8#usize) (nn 
       out.val.map (·.bv) = Spec.Blake2s.hash (key.val.map (·.bv)) (salt.val.map (·.bv))
         (personal.val.map (·.bv)) nn.val (msg.val.map (·.bv)) :=
   ok_of_spec (blake2s.blake2s_spec key salt personal nn msg hk hnn hmsg h64)
+
+/-- **The Keccak sponge is correct**: for every rate that is a multiple of 8 bytes up to 200, every
+domain byte, message and output length, the Rust `keccak` returns successfully with exactly
+`Spec.Keccak.sponge`. SHA3-224/256/384/512 (`Spec.Keccak.sha3_256` and so on), SHAKE128/256, the
+original Keccak and OpenSSL's KECCAK-KMAC digests are all this sponge with a fixed rate and
+domain byte. -/
+theorem keccak_correct (rate : Usize) (ds : U8) (msg : Slice U8) (outlen : Usize)
+    (hr8 : rate.val % 8 = 0) (hr : rate.val ≤ 200) (hr0 : 0 < rate.val) (hmax : outlen.val ≤ Usize.max) :
+    ∃ out, keccak.keccak rate ds msg outlen = ok out ∧
+      out.val.map (·.bv) = Spec.Keccak.sponge rate.val ds.bv (msg.val.map (·.bv)) outlen.val :=
+  ok_of_spec (keccak.keccak_spec rate ds msg outlen hr8 hr hr0 hmax)
 
 /-- **SipHash is correct.** For every 16-byte key, message and pair of round counts `c`, `d`, the
 Rust `siphash` returns successfully with exactly `Spec.Siphash.mac c d key msg` (8-byte tag). -/

@@ -1,0 +1,36 @@
+import Verissl.Spec.Keccak
+
+/-!
+Checks the Keccak specification: the computed round constants and ρ offsets against FIPS 202's
+tables, and the sponge against the NIST examples and Python's hashlib.
+-/
+
+open Spec Spec.Keccak
+
+namespace KeccakTests
+
+#guard (List.range 24).map RC = [
+  0x0000000000000001, 0x0000000000008082, 0x800000000000808a, 0x8000000080008000,
+  0x000000000000808b, 0x0000000080000001, 0x8000000080008081, 0x8000000000008009,
+  0x000000000000008a, 0x0000000000000088, 0x0000000080008009, 0x000000008000000a,
+  0x000000008000808b, 0x800000000000008b, 0x8000000000008089, 0x8000000000008003,
+  0x8000000000008002, 0x8000000000000080, 0x000000000000800a, 0x800000008000000a,
+  0x8000000080008081, 0x8000000000008080, 0x0000000080000001, 0x8000000080008008]
+#guard rhoOffsets = [0, 1, 62, 28, 27, 36, 44, 6, 55, 20, 3, 10, 43, 25, 39, 41, 45, 15, 21, 8, 18, 2, 61, 56, 14]
+
+def m (n : Nat) : List Byte := (List.range n).map fun i => BitVec.ofNat 8 ((i * 37 + 5) % 256)
+
+#guard hex (sha3_224 []) = "6b4e03423667dbb73b6e15454f0eb1abd4597f9a1b078e3f5b5a6bc7"
+#guard hex (sha3_256 []) = "a7ffc6f8bf1ed76651c14756a061d662f580ff4de43b49fa82d80a4b80f8434a"
+#guard hex (sha3_256 (ascii "abc")) = "3a985da74fe225b2045c172d6bd390bd855f086e3e9d525b46bfe24511431532"
+#guard hex (sha3_256 (m 135)) = "e3d204d8d06f51f16bffdfaf5328bf7feb7a30ae241bd9b9d9411a54636f415c"
+#guard hex (sha3_256 (m 136)) = "8280d8a11820614071ba8b980f6ccea9d554ed0bc4bc7730cbf3db255d4634e8"
+#guard hex (sha3_384 (m 136)) =
+  "8cf64ea72a0822fc2e3ee94fd3ca04fea9f783739bb6302fd12facee0e38a2769e45b0c85a3906227a2b3632e8c9f78c"
+#guard hex (sha3_512 []) =
+  "a69f73cca23a9ac5c8b567dc185a756e97c982164fe25859e0d1dcc1475c80a615b2123af1f5f94c11e3e9402c3ac558f500199d95b6d3e301758586281dcd26"
+#guard hex (shake128 [] 32) = "7f9c2ba4e88f827d616045507605853ed73b8093f6efbc88eb1a6eacfa66ef26"
+#guard hex (shake128 (m 168) 1) = "89"
+#guard hex (shake256 (m 400) 17) = "f6cc8c60de10cb31063067864a60575c3e"
+
+end KeccakTests

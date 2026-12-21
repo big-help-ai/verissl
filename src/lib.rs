@@ -15,6 +15,7 @@ pub mod bytes;
 pub mod chacha20;
 pub mod hkdf;
 pub mod hmac;
+pub mod keccak;
 pub mod md;
 pub mod md5;
 pub mod sha1;

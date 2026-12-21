@@ -4,6 +4,7 @@ import Verissl.Spec.Sha1
 import Verissl.Spec.Md5
 import Verissl.Spec.Sm3
 import Verissl.Spec.Blake2s
+import Verissl.Spec.Keccak
 import Verissl.Spec.Siphash
 import Verissl.Spec.Hmac
 import Verissl.Spec.Hkdf
@@ -16,6 +17,7 @@ import Verissl.SpecTests.Sha1
 import Verissl.SpecTests.Md5
 import Verissl.SpecTests.Sm3
 import Verissl.SpecTests.Blake2s
+import Verissl.SpecTests.Keccak
 import Verissl.SpecTests.Siphash
 import Verissl.SpecTests.Hmac
 import Verissl.SpecTests.Hkdf
@@ -29,6 +31,7 @@ import Verissl.Proofs.Sha1
 import Verissl.Proofs.Md5
 import Verissl.Proofs.Sm3
 import Verissl.Proofs.Blake2s
+import Verissl.Proofs.Keccak
 import Verissl.Proofs.Siphash
 import Verissl.Proofs.Bytes
 import Verissl.Proofs.Hmac
