@@ -4,6 +4,7 @@ import Verissl.Proofs.Md5
 import Verissl.Proofs.Sm3
 import Verissl.Proofs.Blake2s
 import Verissl.Proofs.Keccak
+import Verissl.Proofs.Ripemd160
 import Verissl.Proofs.Siphash
 import Verissl.Proofs.Hmac
 import Verissl.Proofs.Hkdf
@@ -19,7 +20,8 @@ The Rust function `verissl::sha256::sha256`, as translated to Lean by Charon and
 and never loops forever on any input whose length in bits fits in 64 bits (the limit FIPS 180-4 sets),
 and its output is exactly the SHA-256 digest defined in `Verissl.Spec.Sha256`. The same holds for
 `verissl::sha256::sha224` against `Spec.Sha224.hash`, for `verissl::sha1::sha1` against
-`Spec.Sha1.hash`, for `verissl::md5::md5` against `Spec.Md5.hash`, for `verissl::sm3::sm3` against `Spec.Sm3.hash`, for `verissl::blake2s::blake2s` against
+`Spec.Sha1.hash`, for `verissl::md5::md5` against `Spec.Md5.hash`, for `verissl::ripemd160::ripemd160` against
+`Spec.Ripemd160.hash`, for `verissl::sm3::sm3` against `Spec.Sm3.hash`, for `verissl::blake2s::blake2s` against
 `Spec.Blake2s.hash`, for `verissl::keccak::keccak` against `Spec.Keccak.sponge`, for `verissl::siphash::siphash` and `siphash128` against `Spec.Siphash`, for
 `verissl::hmac::hmac_sha256` against `Verissl.Spec.Hmac`, and for `verissl::hkdf::extract` and
 `verissl::hkdf::expand` against `Verissl.Spec.Hkdf`, and for `verissl::chacha20::encrypt` against
@@ -71,6 +73,14 @@ theorem md5_correct (msg : Slice U8) (h : 8 * msg.length < 2 ^ 64) :
     ∃ out, md5.md5 msg = ok out ∧
       out.val.map (·.bv) = Spec.Md5.hash (msg.val.map (·.bv)) :=
   ok_of_spec (md5.md5_spec msg h)
+
+/-- **RIPEMD-160 is correct.** For every byte slice `msg` with `8 · |msg| < 2⁶⁴`, the Rust
+`ripemd160` returns successfully, and the 20 bytes it returns are `Spec.Ripemd160.hash` of the
+message. -/
+theorem ripemd160_correct (msg : Slice U8) (h : 8 * msg.length < 2 ^ 64) :
+    ∃ out, ripemd160.ripemd160 msg = ok out ∧
+      out.val.map (·.bv) = Spec.Ripemd160.hash (msg.val.map (·.bv)) :=
+  ok_of_spec (ripemd160.ripemd160_spec msg h)
 
 /-- **SM3 is correct.** For every byte slice `msg` with `8 · |msg| < 2⁶⁴`, the Rust `sm3` returns
 successfully, and the 32 bytes it returns are `Spec.Sm3.hash` of the message. -/

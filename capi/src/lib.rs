@@ -8,7 +8,7 @@
 
 use std::{ptr, slice};
 
-use verissl::{aead, blake2s, chacha20, hkdf, hmac, keccak, md5, poly1305, sha1, sha256, siphash, sm3, x25519};
+use verissl::{aead, blake2s, chacha20, hkdf, hmac, keccak, md5, poly1305, ripemd160, sha1, sha256, siphash, sm3, x25519};
 
 #[cfg(feature = "compat")]
 mod compat;
@@ -125,6 +125,12 @@ pub unsafe extern "C" fn verissl_shake128(msg: *const u8, msg_len: usize, out: *
 #[no_mangle]
 pub unsafe extern "C" fn verissl_shake256(msg: *const u8, msg_len: usize, out: *mut u8, out_len: usize) {
     verissl_keccak(136, 0x1f, msg, msg_len, out, out_len);
+}
+
+/// RIPEMD-160: writes 20 bytes to `out`.
+#[no_mangle]
+pub unsafe extern "C" fn verissl_ripemd160(msg: *const u8, msg_len: usize, out: *mut u8) {
+    output(out, &ripemd160::ripemd160(input(msg, msg_len)));
 }
 
 /// HMAC-SHA256 (FIPS 198-1): writes 32 bytes to `out`.

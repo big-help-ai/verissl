@@ -28,6 +28,7 @@ void verissl_sha3_384(const uint8_t *msg, size_t msg_len, uint8_t out[48]);
 void verissl_sha3_512(const uint8_t *msg, size_t msg_len, uint8_t out[64]);
 void verissl_shake128(const uint8_t *msg, size_t msg_len, uint8_t *out, size_t out_len);
 void verissl_shake256(const uint8_t *msg, size_t msg_len, uint8_t *out, size_t out_len);
+void verissl_ripemd160(const uint8_t *msg, size_t msg_len, uint8_t out[20]);
 void verissl_md5(const uint8_t *msg, size_t msg_len, uint8_t out[16]);
 void verissl_hmac_sha256(const uint8_t *key, size_t key_len, const uint8_t *msg, size_t msg_len,
                          uint8_t out[32]);
@@ -55,7 +56,7 @@ void verissl_siphash128(const uint8_t key[16], const uint8_t *msg, size_t msg_le
 void verissl_x25519(uint8_t out[32], const uint8_t scalar[32], const uint8_t u[32]);
 
 /* BoringSSL-compatible names (built with the default "compat" feature). The OpenSSL-compatible
- * SHA256, SHA224, SHA1, MD5, HMAC and EVP_sha256 are declared by OpenSSL's own <openssl/sha.h>, <openssl/hmac.h>
+ * SHA256, SHA224, SHA1, MD5, RIPEMD160, HMAC and EVP_sha256 are declared by OpenSSL's own <openssl/sha.h>, <openssl/hmac.h>
  * and <openssl/evp.h>. Only EVP_sha256() is accepted as a digest. */
 #ifndef VERISSL_NO_COMPAT
 typedef struct evp_md_st EVP_MD;

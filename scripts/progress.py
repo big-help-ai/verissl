@@ -32,6 +32,7 @@ PROVEN = {
     ("digest", "SHA2-224"): ["sha224_correct"],
     ("digest", "SHA1"): ["sha1_correct"],
     ("digest", "MD5"): ["md5_correct"],
+    ("digest", "RIPEMD-160"): ["ripemd160_correct"],
     ("digest", "SM3"): ["sm3_correct"],
     ("digest", "BLAKE2S-256"): ["blake2s_correct"],
     ("mac", "BLAKE2SMAC"): ["blake2s_correct"],

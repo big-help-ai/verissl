@@ -2511,6 +2511,306 @@ def md5.md5 (msg : Slice Std.U8) : Result (Array Std.U8 16#usize) := do
        md5.digest_bytes a1
   else md5.digest_bytes state1
 
+/-- [verissl::ripemd160::H0]
+    Source: 'src/ripemd160.rs', lines 9:0-9:86
+    Visibility: public -/
+@[global_simps, irreducible]
+def ripemd160.H0 : Array Std.U32 5#usize :=
+  Array.make 5#usize [
+    1732584193#u32, 4023233417#u32, 2562383102#u32, 271733878#u32,
+    3285377520#u32
+    ]
+
+/-- [verissl::ripemd160::R]
+    Source: 'src/ripemd160.rs', lines 12:0-18:2
+    Visibility: public -/
+@[global_simps, irreducible]
+def ripemd160.R : Array Std.Usize 80#usize :=
+  Array.make 80#usize [
+    0#usize, 1#usize, 2#usize, 3#usize, 4#usize, 5#usize, 6#usize, 7#usize,
+    8#usize, 9#usize, 10#usize, 11#usize, 12#usize, 13#usize, 14#usize,
+    15#usize, 7#usize, 4#usize, 13#usize, 1#usize, 10#usize, 6#usize, 15#usize,
+    3#usize, 12#usize, 0#usize, 9#usize, 5#usize, 2#usize, 14#usize, 11#usize,
+    8#usize, 3#usize, 10#usize, 14#usize, 4#usize, 9#usize, 15#usize, 8#usize,
+    1#usize, 2#usize, 7#usize, 0#usize, 6#usize, 13#usize, 11#usize, 5#usize,
+    12#usize, 1#usize, 9#usize, 11#usize, 10#usize, 0#usize, 8#usize, 12#usize,
+    4#usize, 13#usize, 3#usize, 7#usize, 15#usize, 14#usize, 5#usize, 6#usize,
+    2#usize, 4#usize, 0#usize, 5#usize, 9#usize, 7#usize, 12#usize, 2#usize,
+    10#usize, 14#usize, 1#usize, 3#usize, 8#usize, 11#usize, 6#usize, 15#usize,
+    13#usize
+    ]
+
+/-- [verissl::ripemd160::RP]
+    Source: 'src/ripemd160.rs', lines 21:0-27:2
+    Visibility: public -/
+@[global_simps, irreducible]
+def ripemd160.RP : Array Std.Usize 80#usize :=
+  Array.make 80#usize [
+    5#usize, 14#usize, 7#usize, 0#usize, 9#usize, 2#usize, 11#usize, 4#usize,
+    13#usize, 6#usize, 15#usize, 8#usize, 1#usize, 10#usize, 3#usize, 12#usize,
+    6#usize, 11#usize, 3#usize, 7#usize, 0#usize, 13#usize, 5#usize, 10#usize,
+    14#usize, 15#usize, 8#usize, 12#usize, 4#usize, 9#usize, 1#usize, 2#usize,
+    15#usize, 5#usize, 1#usize, 3#usize, 7#usize, 14#usize, 6#usize, 9#usize,
+    11#usize, 8#usize, 12#usize, 2#usize, 10#usize, 0#usize, 4#usize, 13#usize,
+    8#usize, 6#usize, 4#usize, 1#usize, 3#usize, 11#usize, 15#usize, 0#usize,
+    5#usize, 12#usize, 2#usize, 13#usize, 9#usize, 7#usize, 10#usize, 14#usize,
+    12#usize, 15#usize, 10#usize, 4#usize, 1#usize, 5#usize, 8#usize, 7#usize,
+    6#usize, 2#usize, 13#usize, 14#usize, 0#usize, 3#usize, 9#usize, 11#usize
+    ]
+
+/-- [verissl::ripemd160::S]
+    Source: 'src/ripemd160.rs', lines 30:0-36:2
+    Visibility: public -/
+@[global_simps, irreducible]
+def ripemd160.S : Array Std.U32 80#usize :=
+  Array.make 80#usize [
+    11#u32, 14#u32, 15#u32, 12#u32, 5#u32, 8#u32, 7#u32, 9#u32, 11#u32, 13#u32,
+    14#u32, 15#u32, 6#u32, 7#u32, 9#u32, 8#u32, 7#u32, 6#u32, 8#u32, 13#u32,
+    11#u32, 9#u32, 7#u32, 15#u32, 7#u32, 12#u32, 15#u32, 9#u32, 11#u32, 7#u32,
+    13#u32, 12#u32, 11#u32, 13#u32, 6#u32, 7#u32, 14#u32, 9#u32, 13#u32,
+    15#u32, 14#u32, 8#u32, 13#u32, 6#u32, 5#u32, 12#u32, 7#u32, 5#u32, 11#u32,
+    12#u32, 14#u32, 15#u32, 14#u32, 15#u32, 9#u32, 8#u32, 9#u32, 14#u32, 5#u32,
+    6#u32, 8#u32, 6#u32, 5#u32, 12#u32, 9#u32, 15#u32, 5#u32, 11#u32, 6#u32,
+    8#u32, 13#u32, 12#u32, 5#u32, 12#u32, 13#u32, 14#u32, 11#u32, 8#u32, 5#u32,
+    6#u32
+    ]
+
+/-- [verissl::ripemd160::SP]
+    Source: 'src/ripemd160.rs', lines 39:0-45:2
+    Visibility: public -/
+@[global_simps, irreducible]
+def ripemd160.SP : Array Std.U32 80#usize :=
+  Array.make 80#usize [
+    8#u32, 9#u32, 9#u32, 11#u32, 13#u32, 15#u32, 15#u32, 5#u32, 7#u32, 7#u32,
+    8#u32, 11#u32, 14#u32, 14#u32, 12#u32, 6#u32, 9#u32, 13#u32, 15#u32, 7#u32,
+    12#u32, 8#u32, 9#u32, 11#u32, 7#u32, 7#u32, 12#u32, 7#u32, 6#u32, 15#u32,
+    13#u32, 11#u32, 9#u32, 7#u32, 15#u32, 11#u32, 8#u32, 6#u32, 6#u32, 14#u32,
+    12#u32, 13#u32, 5#u32, 14#u32, 13#u32, 13#u32, 7#u32, 5#u32, 15#u32, 5#u32,
+    8#u32, 11#u32, 14#u32, 14#u32, 6#u32, 14#u32, 6#u32, 9#u32, 12#u32, 9#u32,
+    12#u32, 5#u32, 15#u32, 8#u32, 8#u32, 5#u32, 12#u32, 9#u32, 12#u32, 5#u32,
+    14#u32, 6#u32, 8#u32, 13#u32, 6#u32, 5#u32, 15#u32, 13#u32, 11#u32, 11#u32
+    ]
+
+/-- [verissl::ripemd160::K]
+    Source: 'src/ripemd160.rs', lines 48:0-48:85
+    Visibility: public -/
+@[global_simps, irreducible]
+def ripemd160.K : Array Std.U32 5#usize :=
+  Array.make 5#usize [
+    0#u32, 1518500249#u32, 1859775393#u32, 2400959708#u32, 2840853838#u32
+    ]
+
+/-- [verissl::ripemd160::KP]
+    Source: 'src/ripemd160.rs', lines 49:0-49:86
+    Visibility: public -/
+@[global_simps, irreducible]
+def ripemd160.KP : Array Std.U32 5#usize :=
+  Array.make 5#usize [
+    1352829926#u32, 1548603684#u32, 1836072691#u32, 2053994217#u32, 0#u32
+    ]
+
+/-- [verissl::ripemd160::f]:
+    Source: 'src/ripemd160.rs', lines 52:0-64:1
+    Visibility: public -/
+def ripemd160.f
+  (j : Std.Usize) (x : Std.U32) (y : Std.U32) (z : Std.U32) :
+  Result Std.U32
+  := do
+  if j < 16#usize
+  then let i ← lift (x ^^^ y)
+       ok (i ^^^ z)
+  else
+    if j < 32#usize
+    then
+      let i ← lift (x &&& y)
+      let i1 ← lift (~~~ x)
+      let i2 ← lift (i1 &&& z)
+      ok (i ||| i2)
+    else
+      if j < 48#usize
+      then let i ← lift (~~~ y)
+           let i1 ← lift (x ||| i)
+           ok (i1 ^^^ z)
+      else
+        if j < 64#usize
+        then
+          let i ← lift (x &&& z)
+          let i1 ← lift (~~~ z)
+          let i2 ← lift (y &&& i1)
+          ok (i ||| i2)
+        else let i ← lift (~~~ z)
+             let i1 ← lift (y ||| i)
+             ok (x ^^^ i1)
+
+/-- [verissl::ripemd160::step]:
+    Source: 'src/ripemd160.rs', lines 68:0-71:1
+    Visibility: public -/
+def ripemd160.step
+  (v : Array Std.U32 5#usize) (fj : Std.Usize) (x : Std.U32) (k : Std.U32)
+  (s : Std.U32) :
+  Result (Array Std.U32 5#usize)
+  := do
+  let i ← Array.index_usize v 0#usize
+  let i1 ← Array.index_usize v 1#usize
+  let i2 ← Array.index_usize v 2#usize
+  let i3 ← Array.index_usize v 3#usize
+  let i4 ← ripemd160.f fj i1 i2 i3
+  let i5 ← lift (core.num.U32.wrapping_add i i4)
+  let i6 ← lift (core.num.U32.wrapping_add i5 x)
+  let t ← lift (core.num.U32.wrapping_add i6 k)
+  let i7 ← Array.index_usize v 4#usize
+  let i8 ← lift (core.num.U32.rotate_left t s)
+  let i9 ← lift (core.num.U32.wrapping_add i8 i7)
+  let i10 ← lift (core.num.U32.rotate_left i2 10#u32)
+  ok (Array.make 5#usize [ i7, i9, i1, i10, i3 ])
+
+/-- [verissl::ripemd160::compress]: loop 0:
+    Source: 'src/ripemd160.rs', lines 78:4-82:5
+    Visibility: public -/
+@[rust_loop]
+def ripemd160.compress_loop
+  (block : Array Std.U8 64#usize) (l : Array Std.U32 5#usize)
+  (r : Array Std.U32 5#usize) (j : Std.Usize) :
+  Result ((Array Std.U32 5#usize) × (Array Std.U32 5#usize))
+  := do
+  if j < 80#usize
+  then
+    let s ← lift (Array.to_slice block)
+    let i ← Array.index_usize ripemd160.R j
+    let i1 ← chacha20.le_word s i
+    let i2 ← j / 16#usize
+    let i3 ← Array.index_usize ripemd160.K i2
+    let i4 ← Array.index_usize ripemd160.S j
+    let l1 ← ripemd160.step l j i1 i3 i4
+    let i5 ← 79#usize - j
+    let s1 ← lift (Array.to_slice block)
+    let i6 ← Array.index_usize ripemd160.RP j
+    let i7 ← chacha20.le_word s1 i6
+    let i8 ← Array.index_usize ripemd160.KP i2
+    let i9 ← Array.index_usize ripemd160.SP j
+    let r1 ← ripemd160.step r i5 i7 i8 i9
+    let j1 ← j + 1#usize
+    ripemd160.compress_loop block l1 r1 j1
+  else ok (l, r)
+partial_fixpoint
+
+/-- [verissl::ripemd160::compress]:
+    Source: 'src/ripemd160.rs', lines 74:0-90:1
+    Visibility: public -/
+def ripemd160.compress
+  (h : Array Std.U32 5#usize) (block : Array Std.U8 64#usize) :
+  Result (Array Std.U32 5#usize)
+  := do
+  let (l, r) ← ripemd160.compress_loop block h h 0#usize
+  let i ← Array.index_usize h 1#usize
+  let i1 ← Array.index_usize l 2#usize
+  let i2 ← lift (core.num.U32.wrapping_add i i1)
+  let i3 ← Array.index_usize r 3#usize
+  let i4 ← lift (core.num.U32.wrapping_add i2 i3)
+  let i5 ← Array.index_usize h 2#usize
+  let i6 ← Array.index_usize l 3#usize
+  let i7 ← lift (core.num.U32.wrapping_add i5 i6)
+  let i8 ← Array.index_usize r 4#usize
+  let i9 ← lift (core.num.U32.wrapping_add i7 i8)
+  let i10 ← Array.index_usize h 3#usize
+  let i11 ← Array.index_usize l 4#usize
+  let i12 ← lift (core.num.U32.wrapping_add i10 i11)
+  let i13 ← Array.index_usize r 0#usize
+  let i14 ← lift (core.num.U32.wrapping_add i12 i13)
+  let i15 ← Array.index_usize h 4#usize
+  let i16 ← Array.index_usize l 0#usize
+  let i17 ← lift (core.num.U32.wrapping_add i15 i16)
+  let i18 ← Array.index_usize r 1#usize
+  let i19 ← lift (core.num.U32.wrapping_add i17 i18)
+  let i20 ← Array.index_usize h 0#usize
+  let i21 ← Array.index_usize l 1#usize
+  let i22 ← lift (core.num.U32.wrapping_add i20 i21)
+  let i23 ← Array.index_usize r 2#usize
+  let i24 ← lift (core.num.U32.wrapping_add i22 i23)
+  ok (Array.make 5#usize [ i4, i9, i14, i19, i24 ])
+
+/-- [verissl::ripemd160::absorb]: loop 0:
+    Source: 'src/ripemd160.rs', lines 96:4-100:5
+    Visibility: public -/
+@[rust_loop]
+def ripemd160.absorb_loop
+  (msg : Slice Std.U8) (state : Array Std.U32 5#usize) (off : Std.Usize) :
+  Result ((Array Std.U32 5#usize) × Std.Usize)
+  := do
+  let i := Slice.len msg
+  let i1 ← i - off
+  if i1 >= 64#usize
+  then
+    let block ← md.load_block msg off
+    let state1 ← ripemd160.compress state block
+    let off1 ← off + 64#usize
+    ripemd160.absorb_loop msg state1 off1
+  else ok (state, off)
+partial_fixpoint
+
+/-- [verissl::ripemd160::absorb]:
+    Source: 'src/ripemd160.rs', lines 93:0-102:1
+    Visibility: public -/
+@[reducible]
+def ripemd160.absorb
+  (msg : Slice Std.U8) : Result ((Array Std.U32 5#usize) × Std.Usize) := do
+  ripemd160.absorb_loop msg ripemd160.H0 0#usize
+
+/-- [verissl::ripemd160::digest_bytes]: loop 0:
+    Source: 'src/ripemd160.rs', lines 108:4-115:5
+    Visibility: public -/
+@[rust_loop]
+def ripemd160.digest_bytes_loop
+  (state : Array Std.U32 5#usize) (out : Array Std.U8 20#usize) (i : Std.Usize)
+  :
+  Result (Array Std.U8 20#usize)
+  := do
+  if i < 5#usize
+  then
+    let x ← Array.index_usize state i
+    let i1 ← 4#usize * i
+    let i2 ← lift (UScalar.cast .U8 x)
+    let out1 ← Array.update out i1 i2
+    let i3 ← x >>> 8#i32
+    let i4 ← i1 + 1#usize
+    let i5 ← lift (UScalar.cast .U8 i3)
+    let out2 ← Array.update out1 i4 i5
+    let i6 ← x >>> 16#i32
+    let i7 ← i1 + 2#usize
+    let i8 ← lift (UScalar.cast .U8 i6)
+    let out3 ← Array.update out2 i7 i8
+    let i9 ← x >>> 24#i32
+    let i10 ← i1 + 3#usize
+    let i11 ← lift (UScalar.cast .U8 i9)
+    let a ← Array.update out3 i10 i11
+    let i12 ← i + 1#usize
+    ripemd160.digest_bytes_loop state a i12
+  else ok out
+partial_fixpoint
+
+/-- [verissl::ripemd160::digest_bytes]:
+    Source: 'src/ripemd160.rs', lines 105:0-117:1
+    Visibility: public -/
+def ripemd160.digest_bytes
+  (state : Array Std.U32 5#usize) : Result (Array Std.U8 20#usize) := do
+  let out := Array.repeat 20#usize 0#u8
+  ripemd160.digest_bytes_loop state out 0#usize
+
+/-- [verissl::ripemd160::ripemd160]:
+    Source: 'src/ripemd160.rs', lines 120:0-129:1
+    Visibility: public -/
+def ripemd160.ripemd160
+  (msg : Slice Std.U8) : Result (Array Std.U8 20#usize) := do
+  let (state, off) ← ripemd160.absorb msg
+  let i := Slice.len msg
+  let a ← md.le_bit_len i
+  let (last, extra, two) ← md.tail msg off a
+  let state1 ← ripemd160.compress state last
+  if two
+  then let a1 ← ripemd160.compress state1 extra
+       ripemd160.digest_bytes a1
+  else ripemd160.digest_bytes state1
+
 /-- [verissl::sha1::H0]
     Source: 'src/sha1.rs', lines 8:0-8:86
     Visibility: public -/

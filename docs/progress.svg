@@ -1,8 +1,8 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="880" height="150" viewBox="0 0 880 150" role="img" aria-label="9.4% of OpenSSL's algorithms proven">
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="150" viewBox="0 0 880 150" role="img" aria-label="9.7% of OpenSSL's algorithms proven">
   <rect width="880" height="150" rx="14" fill="#0e1116"/>
-  <text x="30" y="48" font-family="-apple-system,Segoe UI,Helvetica,Arial,sans-serif" font-size="26" font-weight="700" fill="#e6edf3">OpenSSL verified: 9.4%</text>
-  <text x="850" y="48" text-anchor="end" font-family="-apple-system,Segoe UI,Helvetica,Arial,sans-serif" font-size="18" fill="#9da7b3">25 of 267 algorithms proven in Lean</text>
+  <text x="30" y="48" font-family="-apple-system,Segoe UI,Helvetica,Arial,sans-serif" font-size="26" font-weight="700" fill="#e6edf3">OpenSSL verified: 9.7%</text>
+  <text x="850" y="48" text-anchor="end" font-family="-apple-system,Segoe UI,Helvetica,Arial,sans-serif" font-size="18" fill="#9da7b3">26 of 267 algorithms proven in Lean</text>
   <rect x="30" y="68" width="820" height="34" rx="8" fill="#21262d"/>
-  <rect x="30" y="68" width="76.8" height="34" rx="8" fill="#3fb950"/>
-  <text x="30" y="130" font-family="ui-monospace,SFMono-Regular,Menlo,monospace" font-size="15" fill="#7d8590">SHA2-256 · SHA2-224 · SHA1 · MD5 · SM3 · BLAKE2S-256 · BLAKE2SMAC · SHA3-224 · SHA3-256 · SHA3-384 · SHA3-512 · SHAKE-128 · SHAKE-256 · KECCAK-224 · KECCAK-256 · KECCAK-384 · KECCAK-512 · KECCAK-KMAC-128 · KECCAK-KMAC-256 · SIPHASH · ChaCha20 · ChaCha20-Poly1305 · POLY1305 · HKDF-SHA256 · X25519</text>
+  <rect x="30" y="68" width="79.9" height="34" rx="8" fill="#3fb950"/>
+  <text x="30" y="130" font-family="ui-monospace,SFMono-Regular,Menlo,monospace" font-size="15" fill="#7d8590">SHA2-256 · SHA2-224 · SHA1 · MD5 · RIPEMD-160 · SM3 · BLAKE2S-256 · BLAKE2SMAC · SHA3-224 · SHA3-256 · SHA3-384 · SHA3-512 · SHAKE-128 · SHAKE-256 · KECCAK-224 · KECCAK-256 · KECCAK-384 · KECCAK-512 · KECCAK-KMAC-128 · KECCAK-KMAC-256 · SIPHASH · ChaCha20 · ChaCha20-Poly1305 · POLY1305 · HKDF-SHA256 · X25519</text>
 </svg>
