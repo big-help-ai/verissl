@@ -10,6 +10,7 @@
 extern crate alloc;
 
 pub mod aead;
+pub mod blake2b;
 pub mod blake2s;
 pub mod bytes;
 pub mod chacha20;

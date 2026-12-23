@@ -49,6 +49,15 @@ int main(void) {
   expect("verissl_blake2s keyed", out, "48a8997da407876b3d79c0d92325ad3b89cbb754d86ab71aee047ad345fd2c49");
   if (verissl_blake2s(a, 33, NULL, NULL, NULL, 0, out, 32)) { printf("FAIL blake2s accepted a 33-byte key\n"); fails++; }
 
+  /* BLAKE2b: RFC 7693 appendix A, and the keyed reference vector (key 00..3f, empty message) */
+  if (!verissl_blake2b(NULL, 0, NULL, NULL, (const uint8_t *)"abc", 3, out, 64)) fails++;
+  expect("verissl_blake2b", out, "ba80a53f981c4d0d6a2797b69f12f6e94c212f14685ac4b74b12bb6fdbffa2d17d87c5392aab792dc252d5de4533cc9518d38aa8dbf1925ab92386edd4009923");
+  uint8_t k64[65];
+  for (int i = 0; i < 65; i++) k64[i] = (uint8_t)i;
+  if (!verissl_blake2b(k64, 64, NULL, NULL, NULL, 0, out, 64)) fails++;
+  expect("verissl_blake2b keyed", out, "10ebb67700b1868efb4417987acf4690ae9d972fb7a590c2f02871799aaa4786b5e996e8f0f4eb981fc214b005f42d2ff4233499391653df7aefcbc13fc51568");
+  if (verissl_blake2b(k64, 65, NULL, NULL, NULL, 0, out, 64)) { printf("FAIL blake2b accepted a 65-byte key\n"); fails++; }
+
   /* SipHash reference vectors: key 00..0f, message 00..0e (the paper's example) and empty */
   uint8_t sk[16], sm[15];
   for (int i = 0; i < 16; i++) sk[i] = (uint8_t)i;

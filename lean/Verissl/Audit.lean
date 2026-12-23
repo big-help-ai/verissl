@@ -34,6 +34,10 @@ code rather than the kernel, as `bv_decide` and `native_decide` produce) would c
 #guard_msgs in
 #print axioms verissl.blake2s_correct
 
+/-- info: 'verissl.blake2b_correct' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms verissl.blake2b_correct
+
 /-- info: 'verissl.keccak_correct' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
 #print axioms verissl.keccak_correct

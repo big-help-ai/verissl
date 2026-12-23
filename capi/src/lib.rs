@@ -8,7 +8,7 @@
 
 use std::{ptr, slice};
 
-use verissl::{aead, blake2s, chacha20, hkdf, hmac, keccak, md5, poly1305, ripemd160, sha1, sha256, siphash, sm3, x25519};
+use verissl::{aead, blake2b, blake2s, chacha20, hkdf, hmac, keccak, md5, poly1305, ripemd160, sha1, sha256, siphash, sm3, x25519};
 
 #[cfg(feature = "compat")]
 mod compat;
@@ -85,6 +85,30 @@ pub unsafe extern "C" fn verissl_blake2s(
     let salt = if salt.is_null() { &zeros } else { array(salt) };
     let personal = if personal.is_null() { &zeros } else { array(personal) };
     output(out, &blake2s::blake2s(input(key, key_len), salt, personal, out_len, input(msg, msg_len)));
+    1
+}
+
+/// BLAKE2b (RFC 7693): writes `out_len` bytes (1 to 64) of the hash of `msg` with an optional
+/// `key` (at most 64 bytes), a 16-byte `salt` and a 16-byte `personal` (NULL for zeros). Returns 1,
+/// or 0 (writing nothing) for a bad key or output length.
+#[no_mangle]
+pub unsafe extern "C" fn verissl_blake2b(
+    key: *const u8,
+    key_len: usize,
+    salt: *const u8,
+    personal: *const u8,
+    msg: *const u8,
+    msg_len: usize,
+    out: *mut u8,
+    out_len: usize,
+) -> i32 {
+    if key_len > 64 || out_len == 0 || out_len > 64 {
+        return 0;
+    }
+    let zeros = [0u8; 16];
+    let salt = if salt.is_null() { &zeros } else { array(salt) };
+    let personal = if personal.is_null() { &zeros } else { array(personal) };
+    output(out, &blake2b::blake2b(input(key, key_len), salt, personal, out_len, input(msg, msg_len)));
     1
 }
 

@@ -3,6 +3,7 @@ import Verissl.Proofs.Sha1
 import Verissl.Proofs.Md5
 import Verissl.Proofs.Sm3
 import Verissl.Proofs.Blake2s
+import Verissl.Proofs.Blake2b
 import Verissl.Proofs.Keccak
 import Verissl.Proofs.Ripemd160
 import Verissl.Proofs.Siphash
@@ -22,7 +23,7 @@ and its output is exactly the SHA-256 digest defined in `Verissl.Spec.Sha256`. T
 `verissl::sha256::sha224` against `Spec.Sha224.hash`, for `verissl::sha1::sha1` against
 `Spec.Sha1.hash`, for `verissl::md5::md5` against `Spec.Md5.hash`, for `verissl::ripemd160::ripemd160` against
 `Spec.Ripemd160.hash`, for `verissl::sm3::sm3` against `Spec.Sm3.hash`, for `verissl::blake2s::blake2s` against
-`Spec.Blake2s.hash`, for `verissl::keccak::keccak` against `Spec.Keccak.sponge`, for `verissl::siphash::siphash` and `siphash128` against `Spec.Siphash`, for
+`Spec.Blake2s.hash`, for `verissl::blake2b::blake2b` against `Spec.Blake2b.hash`, for `verissl::keccak::keccak` against `Spec.Keccak.sponge`, for `verissl::siphash::siphash` and `siphash128` against `Spec.Siphash`, for
 `verissl::hmac::hmac_sha256` against `Verissl.Spec.Hmac`, and for `verissl::hkdf::extract` and
 `verissl::hkdf::expand` against `Verissl.Spec.Hkdf`, and for `verissl::chacha20::encrypt` against
 `Verissl.Spec.Chacha20`, for `verissl::poly1305::poly1305` against `Verissl.Spec.Poly1305`, and for the ChaCha20-Poly1305 AEAD
@@ -100,6 +101,18 @@ theorem blake2s_correct (key : Slice U8) (salt personal : Array U8 8#usize) (nn 
       out.val.map (·.bv) = Spec.Blake2s.hash (key.val.map (·.bv)) (salt.val.map (·.bv))
         (personal.val.map (·.bv)) nn.val (msg.val.map (·.bv)) :=
   ok_of_spec (blake2s.blake2s_spec key salt personal nn msg hk hnn hmsg h64)
+
+/-- **BLAKE2b is correct**, keyed or not. For every key of at most 128 bytes (RFC 7693 allows up to
+64), 16-byte salt and personalization, output length of at most 64 bytes and message, the Rust
+`blake2b` returns successfully with exactly `Spec.Blake2b.hash`, provided the key block plus the
+message fits in a `Vec` and its length in bytes fits in 64 bits. -/
+theorem blake2b_correct (key : Slice U8) (salt personal : Array U8 16#usize) (nn : Usize) (msg : Slice U8)
+    (hk : key.length ≤ 128) (hnn : nn.val ≤ 64) (hmsg : msg.length + 256 ≤ Usize.max)
+    (h64 : msg.length + 256 < 2 ^ 64) :
+    ∃ out, blake2b.blake2b key salt personal nn msg = ok out ∧
+      out.val.map (·.bv) = Spec.Blake2b.hash (key.val.map (·.bv)) (salt.val.map (·.bv))
+        (personal.val.map (·.bv)) nn.val (msg.val.map (·.bv)) :=
+  ok_of_spec (blake2b.blake2b_spec key salt personal nn msg hk hnn hmsg h64)
 
 /-- **The Keccak sponge is correct**: for every rate that is a multiple of 8 bytes up to 200, every
 domain byte, message and output length, the Rust `keccak` returns successfully with exactly

@@ -36,6 +36,8 @@ PROVEN = {
     ("digest", "SM3"): ["sm3_correct"],
     ("digest", "BLAKE2S-256"): ["blake2s_correct"],
     ("mac", "BLAKE2SMAC"): ["blake2s_correct"],
+    ("digest", "BLAKE2B-512"): ["blake2b_correct"],
+    ("mac", "BLAKE2BMAC"): ["blake2b_correct"],
     # SHA-3, SHAKE, Keccak and KECCAK-KMAC are the one Keccak sponge with fixed rates and domain bytes.
     ("digest", "SHA3-224"): ["keccak_correct"],
     ("digest", "SHA3-256"): ["keccak_correct"],
