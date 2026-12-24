@@ -34,6 +34,7 @@ PROVEN = {
     ("digest", "MD5"): ["md5_correct"],
     ("digest", "RIPEMD-160"): ["ripemd160_correct"],
     ("digest", "SM3"): ["sm3_correct"],
+    ("cipher", "SM4-ECB"): ["sm4_ecb_encrypt_correct", "sm4_ecb_decrypt_correct"],
     ("digest", "BLAKE2S-256"): ["blake2s_correct"],
     ("mac", "BLAKE2SMAC"): ["blake2s_correct"],
     ("digest", "BLAKE2B-512"): ["blake2b_correct"],

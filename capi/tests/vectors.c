@@ -41,6 +41,14 @@ int main(void) {
   expect("verissl_shake128", out, "7f9c2ba4e88f827d616045507605853ed73b8093f6efbc88eb1a6eacfa66ef26");
   if (verissl_keccak(137, 0x06, NULL, 0, out, 32)) { printf("FAIL keccak accepted rate 137\n"); fails++; }
 
+  /* SM4: GB/T 32907-2016 appendix A example 1 (key = plaintext), both directions */
+  unhex("0123456789abcdeffedcba9876543210", a);
+  if (!verissl_sm4_ecb_encrypt(a, a, 16, out)) fails++;
+  expect("verissl_sm4_ecb_encrypt", out, "681edf34d206965e86b3e94f536e4246");
+  if (!verissl_sm4_ecb_decrypt(a, out, 16, out2)) fails++;
+  expect("verissl_sm4_ecb_decrypt", out2, "0123456789abcdeffedcba9876543210");
+  if (verissl_sm4_ecb_encrypt(a, a, 15, out)) { printf("FAIL sm4 accepted 15 bytes\n"); fails++; }
+
   /* BLAKE2s: RFC 7693 appendix B, and the keyed reference vector (key 00..1f, empty message) */
   if (!verissl_blake2s(NULL, 0, NULL, NULL, (const uint8_t *)"abc", 3, out, 32)) fails++;
   expect("verissl_blake2s", out, "508c5e8c327c14e2e1a72ba34eeb452f37458b209ed63a294d999b4c86675982");

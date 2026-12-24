@@ -8,7 +8,7 @@
 
 use std::{ptr, slice};
 
-use verissl::{aead, blake2b, blake2s, chacha20, hkdf, hmac, keccak, md5, poly1305, ripemd160, sha1, sha256, siphash, sm3, x25519};
+use verissl::{aead, blake2b, blake2s, chacha20, hkdf, hmac, keccak, md5, poly1305, ripemd160, sha1, sha256, siphash, sm3, sm4, x25519};
 
 #[cfg(feature = "compat")]
 mod compat;
@@ -62,6 +62,27 @@ pub unsafe extern "C" fn verissl_md5(msg: *const u8, msg_len: usize, out: *mut u
 #[no_mangle]
 pub unsafe extern "C" fn verissl_sm3(msg: *const u8, msg_len: usize, out: *mut u8) {
     output(out, &sm3::sm3(input(msg, msg_len)));
+}
+
+/// SM4-ECB (GB/T 32907-2016) without padding: encrypts `len` bytes of `data` with a 16-byte `key`
+/// into `out`. Returns 1, or 0 (writing nothing) when `len` is not a multiple of 16.
+#[no_mangle]
+pub unsafe extern "C" fn verissl_sm4_ecb_encrypt(key: *const u8, data: *const u8, len: usize, out: *mut u8) -> i32 {
+    if len % 16 != 0 {
+        return 0;
+    }
+    output(out, &sm4::ecb_encrypt(array(key), input(data, len)));
+    1
+}
+
+/// SM4-ECB decryption without padding, as `verissl_sm4_ecb_encrypt`.
+#[no_mangle]
+pub unsafe extern "C" fn verissl_sm4_ecb_decrypt(key: *const u8, data: *const u8, len: usize, out: *mut u8) -> i32 {
+    if len % 16 != 0 {
+        return 0;
+    }
+    output(out, &sm4::ecb_decrypt(array(key), input(data, len)));
+    1
 }
 
 /// BLAKE2s (RFC 7693): writes `out_len` bytes (1 to 32) of the hash of `msg` with an optional

@@ -1,4 +1,4 @@
-/* C API for verissl: SHA-256, SHA-224, SHA-3, SHAKE, SM3, BLAKE2s, BLAKE2b, SHA-1 and MD5 (legacy), SipHash, HMAC-SHA256, HKDF-SHA256, ChaCha20, Poly1305, ChaCha20-Poly1305
+/* C API for verissl: SHA-256, SHA-224, SHA-3, SHAKE, SM3, SM4-ECB, BLAKE2s, BLAKE2b, SHA-1 and MD5 (legacy), SipHash, HMAC-SHA256, HKDF-SHA256, ChaCha20, Poly1305, ChaCha20-Poly1305
  * and X25519, each proven correct in Lean (see the repository README). The C glue in capi/ is
  * not proven. Inputs of length 0 may be NULL. */
 #ifndef VERISSL_H
@@ -15,6 +15,9 @@ void verissl_sha256(const uint8_t *msg, size_t msg_len, uint8_t out[32]);
 void verissl_sha224(const uint8_t *msg, size_t msg_len, uint8_t out[28]);
 void verissl_sha1(const uint8_t *msg, size_t msg_len, uint8_t out[20]);
 void verissl_sm3(const uint8_t *msg, size_t msg_len, uint8_t out[32]);
+/* SM4-ECB without padding: len must be a multiple of 16. Returns 1, or 0 for a bad length. */
+int verissl_sm4_ecb_encrypt(const uint8_t key[16], const uint8_t *data, size_t len, uint8_t *out);
+int verissl_sm4_ecb_decrypt(const uint8_t key[16], const uint8_t *data, size_t len, uint8_t *out);
 /* BLAKE2s, keyed (key_len <= 32) or not, with optional 8-byte salt and personalization (NULL for
  * zeros), out_len 1 to 32. Returns 1, or 0 for a bad key or output length. */
 int verissl_blake2s(const uint8_t *key, size_t key_len, const uint8_t *salt, const uint8_t *personal,

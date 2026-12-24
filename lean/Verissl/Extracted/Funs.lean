@@ -4086,6 +4086,399 @@ def sm3.sm3 (msg : Slice Std.U8) : Result (Array Std.U8 32#usize) := do
        sha256.digest_bytes a1
   else sha256.digest_bytes state1
 
+/-- [verissl::sm4::SBOX]
+    Source: 'src/sm4.rs', lines 7:0-24:2
+    Visibility: public -/
+@[global_simps, irreducible]
+def sm4.SBOX : Array Std.U8 256#usize :=
+  Array.make 256#usize [
+    214#u8, 144#u8, 233#u8, 254#u8, 204#u8, 225#u8, 61#u8, 183#u8, 22#u8,
+    182#u8, 20#u8, 194#u8, 40#u8, 251#u8, 44#u8, 5#u8, 43#u8, 103#u8, 154#u8,
+    118#u8, 42#u8, 190#u8, 4#u8, 195#u8, 170#u8, 68#u8, 19#u8, 38#u8, 73#u8,
+    134#u8, 6#u8, 153#u8, 156#u8, 66#u8, 80#u8, 244#u8, 145#u8, 239#u8, 152#u8,
+    122#u8, 51#u8, 84#u8, 11#u8, 67#u8, 237#u8, 207#u8, 172#u8, 98#u8, 228#u8,
+    179#u8, 28#u8, 169#u8, 201#u8, 8#u8, 232#u8, 149#u8, 128#u8, 223#u8,
+    148#u8, 250#u8, 117#u8, 143#u8, 63#u8, 166#u8, 71#u8, 7#u8, 167#u8, 252#u8,
+    243#u8, 115#u8, 23#u8, 186#u8, 131#u8, 89#u8, 60#u8, 25#u8, 230#u8, 133#u8,
+    79#u8, 168#u8, 104#u8, 107#u8, 129#u8, 178#u8, 113#u8, 100#u8, 218#u8,
+    139#u8, 248#u8, 235#u8, 15#u8, 75#u8, 112#u8, 86#u8, 157#u8, 53#u8, 30#u8,
+    36#u8, 14#u8, 94#u8, 99#u8, 88#u8, 209#u8, 162#u8, 37#u8, 34#u8, 124#u8,
+    59#u8, 1#u8, 33#u8, 120#u8, 135#u8, 212#u8, 0#u8, 70#u8, 87#u8, 159#u8,
+    211#u8, 39#u8, 82#u8, 76#u8, 54#u8, 2#u8, 231#u8, 160#u8, 196#u8, 200#u8,
+    158#u8, 234#u8, 191#u8, 138#u8, 210#u8, 64#u8, 199#u8, 56#u8, 181#u8,
+    163#u8, 247#u8, 242#u8, 206#u8, 249#u8, 97#u8, 21#u8, 161#u8, 224#u8,
+    174#u8, 93#u8, 164#u8, 155#u8, 52#u8, 26#u8, 85#u8, 173#u8, 147#u8, 50#u8,
+    48#u8, 245#u8, 140#u8, 177#u8, 227#u8, 29#u8, 246#u8, 226#u8, 46#u8,
+    130#u8, 102#u8, 202#u8, 96#u8, 192#u8, 41#u8, 35#u8, 171#u8, 13#u8, 83#u8,
+    78#u8, 111#u8, 213#u8, 219#u8, 55#u8, 69#u8, 222#u8, 253#u8, 142#u8, 47#u8,
+    3#u8, 255#u8, 106#u8, 114#u8, 109#u8, 108#u8, 91#u8, 81#u8, 141#u8, 27#u8,
+    175#u8, 146#u8, 187#u8, 221#u8, 188#u8, 127#u8, 17#u8, 217#u8, 92#u8,
+    65#u8, 31#u8, 16#u8, 90#u8, 216#u8, 10#u8, 193#u8, 49#u8, 136#u8, 165#u8,
+    205#u8, 123#u8, 189#u8, 45#u8, 116#u8, 208#u8, 18#u8, 184#u8, 229#u8,
+    180#u8, 176#u8, 137#u8, 105#u8, 151#u8, 74#u8, 12#u8, 150#u8, 119#u8,
+    126#u8, 101#u8, 185#u8, 241#u8, 9#u8, 197#u8, 110#u8, 198#u8, 132#u8,
+    24#u8, 240#u8, 125#u8, 236#u8, 58#u8, 220#u8, 77#u8, 32#u8, 121#u8, 238#u8,
+    95#u8, 62#u8, 215#u8, 203#u8, 57#u8, 72#u8
+    ]
+
+/-- [verissl::sm4::FK]
+    Source: 'src/sm4.rs', lines 27:0-27:74
+    Visibility: public -/
+@[global_simps, irreducible]
+def sm4.FK : Array Std.U32 4#usize :=
+  Array.make 4#usize [
+    2746333894#u32, 1453994832#u32, 1736282519#u32, 2993693404#u32
+    ]
+
+/-- [verissl::sm4::CK]
+    Source: 'src/sm4.rs', lines 30:0-35:2
+    Visibility: public -/
+@[global_simps, irreducible]
+def sm4.CK : Array Std.U32 32#usize :=
+  Array.make 32#usize [
+    462357#u32, 472066609#u32, 943670861#u32, 1415275113#u32, 1886879365#u32,
+    2358483617#u32, 2830087869#u32, 3301692121#u32, 3773296373#u32,
+    4228057617#u32, 404694573#u32, 876298825#u32, 1347903077#u32,
+    1819507329#u32, 2291111581#u32, 2762715833#u32, 3234320085#u32,
+    3705924337#u32, 4177462797#u32, 337322537#u32, 808926789#u32,
+    1280531041#u32, 1752135293#u32, 2223739545#u32, 2695343797#u32,
+    3166948049#u32, 3638552301#u32, 4110090761#u32, 269950501#u32,
+    741554753#u32, 1213159005#u32, 1684763257#u32
+    ]
+
+/-- [verissl::sm4::load]:
+    Source: 'src/sm4.rs', lines 38:0-40:1
+    Visibility: public -/
+def sm4.load (b : Slice Std.U8) (off : Std.Usize) : Result Std.U32 := do
+  let i ← Slice.index_usize b off
+  let i1 ← lift (UScalar.cast .U32 i)
+  let i2 ← i1 <<< 24#i32
+  let i3 ← off + 1#usize
+  let i4 ← Slice.index_usize b i3
+  let i5 ← lift (UScalar.cast .U32 i4)
+  let i6 ← i5 <<< 16#i32
+  let i7 ← lift (i2 ||| i6)
+  let i8 ← off + 2#usize
+  let i9 ← Slice.index_usize b i8
+  let i10 ← lift (UScalar.cast .U32 i9)
+  let i11 ← i10 <<< 8#i32
+  let i12 ← lift (i7 ||| i11)
+  let i13 ← off + 3#usize
+  let i14 ← Slice.index_usize b i13
+  let i15 ← lift (UScalar.cast .U32 i14)
+  ok (i12 ||| i15)
+
+/-- [verissl::sm4::tau]:
+    Source: 'src/sm4.rs', lines 43:0-49:1
+    Visibility: public -/
+def sm4.tau (a : Std.U32) : Result Std.U32 := do
+  let i ← a >>> 24#i32
+  let i1 ← lift (UScalar.cast .Usize i)
+  let b0 ← Array.index_usize sm4.SBOX i1
+  let i2 ← a >>> 16#i32
+  let i3 ← lift (UScalar.cast .U8 i2)
+  let i4 ← lift (UScalar.cast .Usize i3)
+  let b1 ← Array.index_usize sm4.SBOX i4
+  let i5 ← a >>> 8#i32
+  let i6 ← lift (UScalar.cast .U8 i5)
+  let i7 ← lift (UScalar.cast .Usize i6)
+  let b2 ← Array.index_usize sm4.SBOX i7
+  let i8 ← lift (UScalar.cast .U8 a)
+  let i9 ← lift (UScalar.cast .Usize i8)
+  let b3 ← Array.index_usize sm4.SBOX i9
+  let i10 ← lift (UScalar.cast .U32 b0)
+  let i11 ← i10 <<< 24#i32
+  let i12 ← lift (UScalar.cast .U32 b1)
+  let i13 ← i12 <<< 16#i32
+  let i14 ← lift (i11 ||| i13)
+  let i15 ← lift (UScalar.cast .U32 b2)
+  let i16 ← i15 <<< 8#i32
+  let i17 ← lift (i14 ||| i16)
+  let i18 ← lift (UScalar.cast .U32 b3)
+  ok (i17 ||| i18)
+
+/-- [verissl::sm4::t]:
+    Source: 'src/sm4.rs', lines 52:0-55:1
+    Visibility: public -/
+def sm4.t (x : Std.U32) : Result Std.U32 := do
+  let b ← sm4.tau x
+  let i ← lift (core.num.U32.rotate_left b 2#u32)
+  let i1 ← lift (b ^^^ i)
+  let i2 ← lift (core.num.U32.rotate_left b 10#u32)
+  let i3 ← lift (i1 ^^^ i2)
+  let i4 ← lift (core.num.U32.rotate_left b 18#u32)
+  let i5 ← lift (i3 ^^^ i4)
+  let i6 ← lift (core.num.U32.rotate_left b 24#u32)
+  ok (i5 ^^^ i6)
+
+/-- [verissl::sm4::t_key]:
+    Source: 'src/sm4.rs', lines 58:0-61:1
+    Visibility: public -/
+def sm4.t_key (x : Std.U32) : Result Std.U32 := do
+  let b ← sm4.tau x
+  let i ← lift (core.num.U32.rotate_left b 13#u32)
+  let i1 ← lift (b ^^^ i)
+  let i2 ← lift (core.num.U32.rotate_left b 23#u32)
+  ok (i1 ^^^ i2)
+
+/-- [verissl::sm4::round]:
+    Source: 'src/sm4.rs', lines 64:0-66:1
+    Visibility: public -/
+def sm4.round
+  (x : Array Std.U32 4#usize) (rk : Std.U32) :
+  Result (Array Std.U32 4#usize)
+  := do
+  let i ← Array.index_usize x 1#usize
+  let i1 ← Array.index_usize x 2#usize
+  let i2 ← Array.index_usize x 3#usize
+  let i3 ← Array.index_usize x 0#usize
+  let i4 ← lift (i ^^^ i1)
+  let i5 ← lift (i4 ^^^ i2)
+  let i6 ← lift (i5 ^^^ rk)
+  let i7 ← sm4.t i6
+  let i8 ← lift (i3 ^^^ i7)
+  ok (Array.make 4#usize [ i, i1, i2, i8 ])
+
+/-- [verissl::sm4::key_step]:
+    Source: 'src/sm4.rs', lines 69:0-71:1
+    Visibility: public -/
+def sm4.key_step
+  (k : Array Std.U32 4#usize) (i : Std.Usize) :
+  Result (Array Std.U32 4#usize)
+  := do
+  let i1 ← Array.index_usize k 1#usize
+  let i2 ← Array.index_usize k 2#usize
+  let i3 ← Array.index_usize k 3#usize
+  let i4 ← Array.index_usize k 0#usize
+  let i5 ← lift (i1 ^^^ i2)
+  let i6 ← lift (i5 ^^^ i3)
+  let i7 ← Array.index_usize sm4.CK i
+  let i8 ← lift (i6 ^^^ i7)
+  let i9 ← sm4.t_key i8
+  let i10 ← lift (i4 ^^^ i9)
+  ok (Array.make 4#usize [ i1, i2, i3, i10 ])
+
+/-- [verissl::sm4::key_schedule]: loop 0:
+    Source: 'src/sm4.rs', lines 78:4-82:5
+    Visibility: public -/
+@[rust_loop]
+def sm4.key_schedule_loop
+  (k : Array Std.U32 4#usize) (rk : Array Std.U32 32#usize) (i : Std.Usize) :
+  Result (Array Std.U32 32#usize)
+  := do
+  if i < 32#usize
+  then
+    let k1 ← sm4.key_step k i
+    let i1 ← Array.index_usize k1 3#usize
+    let a ← Array.update rk i i1
+    let i2 ← i + 1#usize
+    sm4.key_schedule_loop k1 a i2
+  else ok rk
+partial_fixpoint
+
+/-- [verissl::sm4::key_schedule]:
+    Source: 'src/sm4.rs', lines 74:0-84:1
+    Visibility: public -/
+def sm4.key_schedule
+  (key : Array Std.U8 16#usize) : Result (Array Std.U32 32#usize) := do
+  let s ← lift (Array.to_slice key)
+  let i ← sm4.load s 0#usize
+  let i1 ← Array.index_usize sm4.FK 0#usize
+  let i2 ← lift (i ^^^ i1)
+  let s1 ← lift (Array.to_slice key)
+  let i3 ← sm4.load s1 4#usize
+  let i4 ← Array.index_usize sm4.FK 1#usize
+  let i5 ← lift (i3 ^^^ i4)
+  let s2 ← lift (Array.to_slice key)
+  let i6 ← sm4.load s2 8#usize
+  let i7 ← Array.index_usize sm4.FK 2#usize
+  let i8 ← lift (i6 ^^^ i7)
+  let s3 ← lift (Array.to_slice key)
+  let i9 ← sm4.load s3 12#usize
+  let i10 ← Array.index_usize sm4.FK 3#usize
+  let i11 ← lift (i9 ^^^ i10)
+  let rk := Array.repeat 32#usize 0#u32
+  sm4.key_schedule_loop (Array.make 4#usize [ i2, i5, i8, i11 ]) rk 0#usize
+
+/-- [verissl::sm4::reverse]: loop 0:
+    Source: 'src/sm4.rs', lines 90:4-93:5
+    Visibility: public -/
+@[rust_loop]
+def sm4.reverse_loop
+  (rk : Array Std.U32 32#usize) (out : Array Std.U32 32#usize) (i : Std.Usize)
+  :
+  Result (Array Std.U32 32#usize)
+  := do
+  if i < 32#usize
+  then
+    let i1 ← 31#usize - i
+    let i2 ← Array.index_usize rk i1
+    let a ← Array.update out i i2
+    let i3 ← i + 1#usize
+    sm4.reverse_loop rk a i3
+  else ok out
+partial_fixpoint
+
+/-- [verissl::sm4::reverse]:
+    Source: 'src/sm4.rs', lines 87:0-95:1
+    Visibility: public -/
+def sm4.reverse
+  (rk : Array Std.U32 32#usize) : Result (Array Std.U32 32#usize) := do
+  let out := Array.repeat 32#usize 0#u32
+  sm4.reverse_loop rk out 0#usize
+
+/-- [verissl::sm4::store]: loop 0:
+    Source: 'src/sm4.rs', lines 101:4-108:5
+    Visibility: public -/
+@[rust_loop]
+def sm4.store_loop
+  (y : Array Std.U32 4#usize) (out : Array Std.U8 16#usize) (i : Std.Usize) :
+  Result (Array Std.U8 16#usize)
+  := do
+  if i < 4#usize
+  then
+    let x ← Array.index_usize y i
+    let i1 ← x >>> 24#i32
+    let i2 ← 4#usize * i
+    let i3 ← lift (UScalar.cast .U8 i1)
+    let out1 ← Array.update out i2 i3
+    let i4 ← x >>> 16#i32
+    let i5 ← i2 + 1#usize
+    let i6 ← lift (UScalar.cast .U8 i4)
+    let out2 ← Array.update out1 i5 i6
+    let i7 ← x >>> 8#i32
+    let i8 ← i2 + 2#usize
+    let i9 ← lift (UScalar.cast .U8 i7)
+    let out3 ← Array.update out2 i8 i9
+    let i10 ← i2 + 3#usize
+    let i11 ← lift (UScalar.cast .U8 x)
+    let a ← Array.update out3 i10 i11
+    let i12 ← i + 1#usize
+    sm4.store_loop y a i12
+  else ok out
+partial_fixpoint
+
+/-- [verissl::sm4::store]:
+    Source: 'src/sm4.rs', lines 98:0-110:1
+    Visibility: public -/
+def sm4.store
+  (y : Array Std.U32 4#usize) : Result (Array Std.U8 16#usize) := do
+  let out := Array.repeat 16#usize 0#u8
+  sm4.store_loop y out 0#usize
+
+/-- [verissl::sm4::crypt]: loop 0:
+    Source: 'src/sm4.rs', lines 117:4-120:5
+    Visibility: public -/
+@[rust_loop]
+def sm4.crypt_loop
+  (rk : Array Std.U32 32#usize) (x : Array Std.U32 4#usize) (i : Std.Usize) :
+  Result (Array Std.U32 4#usize)
+  := do
+  if i < 32#usize
+  then
+    let i1 ← Array.index_usize rk i
+    let x1 ← sm4.round x i1
+    let i2 ← i + 1#usize
+    sm4.crypt_loop rk x1 i2
+  else ok x
+partial_fixpoint
+
+/-- [verissl::sm4::crypt]:
+    Source: 'src/sm4.rs', lines 114:0-122:1
+    Visibility: public -/
+def sm4.crypt
+  (rk : Array Std.U32 32#usize) (data : Slice Std.U8) (off : Std.Usize) :
+  Result (Array Std.U8 16#usize)
+  := do
+  let i ← sm4.load data off
+  let i1 ← off + 4#usize
+  let i2 ← sm4.load data i1
+  let i3 ← off + 8#usize
+  let i4 ← sm4.load data i3
+  let i5 ← off + 12#usize
+  let i6 ← sm4.load data i5
+  let x ← sm4.crypt_loop rk (Array.make 4#usize [ i, i2, i4, i6 ]) 0#usize
+  let i7 ← Array.index_usize x 3#usize
+  let i8 ← Array.index_usize x 2#usize
+  let i9 ← Array.index_usize x 1#usize
+  let i10 ← Array.index_usize x 0#usize
+  sm4.store (Array.make 4#usize [ i7, i8, i9, i10 ])
+
+/-- [verissl::sm4::encrypt_block]:
+    Source: 'src/sm4.rs', lines 125:0-127:1
+    Visibility: public -/
+def sm4.encrypt_block
+  (key : Array Std.U8 16#usize) (block : Array Std.U8 16#usize) :
+  Result (Array Std.U8 16#usize)
+  := do
+  let a ← sm4.key_schedule key
+  let s ← lift (Array.to_slice block)
+  sm4.crypt a s 0#usize
+
+/-- [verissl::sm4::decrypt_block]:
+    Source: 'src/sm4.rs', lines 130:0-132:1
+    Visibility: public -/
+def sm4.decrypt_block
+  (key : Array Std.U8 16#usize) (block : Array Std.U8 16#usize) :
+  Result (Array Std.U8 16#usize)
+  := do
+  let a ← sm4.key_schedule key
+  let a1 ← sm4.reverse a
+  let s ← lift (Array.to_slice block)
+  sm4.crypt a1 s 0#usize
+
+/-- [verissl::sm4::ecb]: loop 0:
+    Source: 'src/sm4.rs', lines 140:4-143:5
+    Visibility: public -/
+@[rust_loop]
+def sm4.ecb_loop
+  (rk : Array Std.U32 32#usize) (data : Slice Std.U8)
+  (out : alloc.vec.Vec Std.U8) (n : Std.Usize) (i : Std.Usize) :
+  Result (alloc.vec.Vec Std.U8)
+  := do
+  if i < n
+  then
+    let i1 ← 16#usize * i
+    let a ← sm4.crypt rk data i1
+    let s ← lift (Array.to_slice a)
+    let out1 ← bytes.append out s
+    let i2 ← i + 1#usize
+    sm4.ecb_loop rk data out1 n i2
+  else ok out
+partial_fixpoint
+
+/-- [verissl::sm4::ecb]:
+    Source: 'src/sm4.rs', lines 136:0-145:1
+    Visibility: public -/
+def sm4.ecb
+  (rk : Array Std.U32 32#usize) (data : Slice Std.U8) :
+  Result (alloc.vec.Vec Std.U8)
+  := do
+  let i := Slice.len data
+  let n ← i / 16#usize
+  sm4.ecb_loop rk data (alloc.vec.Vec.new Std.U8) n 0#usize
+
+/-- [verissl::sm4::ecb_encrypt]:
+    Source: 'src/sm4.rs', lines 148:0-150:1
+    Visibility: public -/
+def sm4.ecb_encrypt
+  (key : Array Std.U8 16#usize) (data : Slice Std.U8) :
+  Result (alloc.vec.Vec Std.U8)
+  := do
+  let a ← sm4.key_schedule key
+  sm4.ecb a data
+
+/-- [verissl::sm4::ecb_decrypt]:
+    Source: 'src/sm4.rs', lines 153:0-155:1
+    Visibility: public -/
+def sm4.ecb_decrypt
+  (key : Array Std.U8 16#usize) (data : Slice Std.U8) :
+  Result (alloc.vec.Vec Std.U8)
+  := do
+  let a ← sm4.key_schedule key
+  let a1 ← sm4.reverse a
+  sm4.ecb a1 data
+
 /-- [verissl::x25519::M51]
     Source: 'src/x25519.rs', lines 9:0-9:33 -/
 @[global_simps, irreducible] def x25519.M51 : Std.U64 := 2251799813685247#u64

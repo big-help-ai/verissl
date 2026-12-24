@@ -2,6 +2,7 @@ import Verissl.Proofs.Sha256
 import Verissl.Proofs.Sha1
 import Verissl.Proofs.Md5
 import Verissl.Proofs.Sm3
+import Verissl.Proofs.Sm4
 import Verissl.Proofs.Blake2s
 import Verissl.Proofs.Blake2b
 import Verissl.Proofs.Keccak
@@ -22,7 +23,7 @@ and never loops forever on any input whose length in bits fits in 64 bits (the l
 and its output is exactly the SHA-256 digest defined in `Verissl.Spec.Sha256`. The same holds for
 `verissl::sha256::sha224` against `Spec.Sha224.hash`, for `verissl::sha1::sha1` against
 `Spec.Sha1.hash`, for `verissl::md5::md5` against `Spec.Md5.hash`, for `verissl::ripemd160::ripemd160` against
-`Spec.Ripemd160.hash`, for `verissl::sm3::sm3` against `Spec.Sm3.hash`, for `verissl::blake2s::blake2s` against
+`Spec.Ripemd160.hash`, for `verissl::sm3::sm3` against `Spec.Sm3.hash`, for the SM4 block cipher and SM4-ECB (`verissl::sm4`) against `Spec.Sm4`, for `verissl::blake2s::blake2s` against
 `Spec.Blake2s.hash`, for `verissl::blake2b::blake2b` against `Spec.Blake2b.hash`, for `verissl::keccak::keccak` against `Spec.Keccak.sponge`, for `verissl::siphash::siphash` and `siphash128` against `Spec.Siphash`, for
 `verissl::hmac::hmac_sha256` against `Verissl.Spec.Hmac`, and for `verissl::hkdf::extract` and
 `verissl::hkdf::expand` against `Verissl.Spec.Hkdf`, and for `verissl::chacha20::encrypt` against
@@ -89,6 +90,31 @@ theorem sm3_correct (msg : Slice U8) (h : 8 * msg.length < 2 ^ 64) :
     ∃ out, sm3.sm3 msg = ok out ∧
       out.val.map (·.bv) = Spec.Sm3.hash (msg.val.map (·.bv)) :=
   ok_of_spec (sm3.sm3_spec msg h)
+
+/-- **SM4 is correct**: for every 16-byte key and block, the Rust `encrypt_block` and
+`decrypt_block` return successfully with exactly `Spec.Sm4.encrypt` and `Spec.Sm4.decrypt`. -/
+theorem sm4_encrypt_block_correct (key block : Array U8 16#usize) :
+    ∃ out, sm4.encrypt_block key block = ok out ∧
+      out.val.map (·.bv) = Spec.Sm4.encrypt (key.val.map (·.bv)) (block.val.map (·.bv)) :=
+  ok_of_spec (sm4.encrypt_block_spec key block)
+
+theorem sm4_decrypt_block_correct (key block : Array U8 16#usize) :
+    ∃ out, sm4.decrypt_block key block = ok out ∧
+      out.val.map (·.bv) = Spec.Sm4.decrypt (key.val.map (·.bv)) (block.val.map (·.bv)) :=
+  ok_of_spec (sm4.decrypt_block_spec key block)
+
+/-- **SM4-ECB is correct**: for every 16-byte key and message, `ecb_encrypt` and `ecb_decrypt`
+return successfully with exactly `Spec.Sm4.ecbEncrypt` and `Spec.Sm4.ecbDecrypt` (each whole
+16-byte block on its own; a partial last block is ignored). -/
+theorem sm4_ecb_encrypt_correct (key : Array U8 16#usize) (data : Slice U8) :
+    ∃ out, sm4.ecb_encrypt key data = ok out ∧
+      out.val.map (·.bv) = Spec.Sm4.ecbEncrypt (key.val.map (·.bv)) (data.val.map (·.bv)) :=
+  ok_of_spec (sm4.ecb_encrypt_spec key data)
+
+theorem sm4_ecb_decrypt_correct (key : Array U8 16#usize) (data : Slice U8) :
+    ∃ out, sm4.ecb_decrypt key data = ok out ∧
+      out.val.map (·.bv) = Spec.Sm4.ecbDecrypt (key.val.map (·.bv)) (data.val.map (·.bv)) :=
+  ok_of_spec (sm4.ecb_decrypt_spec key data)
 
 /-- **BLAKE2s is correct**, keyed or not. For every key of at most 64 bytes (RFC 7693 allows up to
 32), 8-byte salt and personalization, output length of at most 32 bytes and message, the Rust
